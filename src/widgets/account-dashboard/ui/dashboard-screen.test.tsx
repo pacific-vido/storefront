@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthProvider, resetAuthSessionForTests } from "@/features/auth";
+import { AuthProvider, resetAuthSessionForTests, updateProfile } from "@/features/auth";
 import { getAccessToken } from "@/shared";
 import { ThemeProvider } from "@/shared/ui";
 import { DashboardScreen } from "./dashboard-screen";
@@ -130,5 +130,37 @@ describe("dashboard", () => {
       expect(replace).toHaveBeenCalledWith("/login");
     });
     expect(getAccessToken()).toBeNull();
+  });
+
+  it("shows a renamed account on the dashboard without another refresh", async () => {
+    let refreshCalls = 0;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = urlOf(input);
+      if (url.endsWith("/api/auth/refresh")) {
+        refreshCalls += 1;
+        return jsonResponse(200, {
+          accessToken: "memory-access-token",
+          tokenType: "Bearer",
+          expiresIn: 900,
+          user,
+        });
+      }
+      if (url.endsWith("/api/auth/me")) return jsonResponse(200, user);
+      if (url.endsWith("/api/users/me")) {
+        expect(JSON.parse(String(init?.body))).toEqual({ displayName: "Ada Lovelace" });
+        return jsonResponse(200, { ...user, displayName: "Ada Lovelace" });
+      }
+      return jsonResponse(500, { message: "secret stack" });
+    });
+
+    renderDashboard();
+    expect(await screen.findByRole("heading", { name: "Hello, Ada" })).toBeTruthy();
+    const refreshes = refreshCalls;
+    await updateProfile("Ada Lovelace");
+
+    expect(await screen.findByRole("heading", { name: "Hello, Ada Lovelace" })).toBeTruthy();
+    expect(screen.getByText("ada@example.com")).toBeTruthy();
+    expect(refreshCalls).toBe(refreshes);
+    expect(getAccessToken()).toBe("memory-access-token");
   });
 });

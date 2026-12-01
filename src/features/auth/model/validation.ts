@@ -57,6 +57,76 @@ export function validateRegister(
   return { ok: true, value: { displayName, email, password } };
 }
 
+export function validateEmailAddress(
+  value: string,
+): { ok: true; email: string } | { ok: false; error: string } {
+  const email = normalizeAuthEmail(value);
+  if (!isEmail(email)) return { ok: false, error: "Enter a valid email address." };
+  return { ok: true, email };
+}
+
+export interface ResetDraft {
+  password: string;
+  confirmPassword: string;
+}
+
+export type ResetErrors = Partial<Record<keyof ResetDraft, string>>;
+
+export function validateResetPassword(
+  input: ResetDraft,
+): { ok: true; password: string } | { ok: false; errors: ResetErrors } {
+  const errors: ResetErrors = {};
+  const passwordError = passwordProblem(input.password, "");
+  if (passwordError) errors.password = passwordError;
+  if (input.password !== input.confirmPassword) {
+    errors.confirmPassword = "Passwords do not match.";
+  }
+  if (errors.password || errors.confirmPassword) return { ok: false, errors };
+  return { ok: true, password: input.password };
+}
+
+export interface ChangePasswordDraft {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export type ChangePasswordErrors = Partial<Record<keyof ChangePasswordDraft, string>>;
+
+export function validateDisplayName(
+  value: string,
+  current: string,
+): { ok: true; displayName: string } | { ok: false; error: string | null } {
+  const displayName = value.trim();
+  if (displayName.length < 1 || displayName.length > 60) {
+    return { ok: false, error: "Display name must be 1–60 characters." };
+  }
+  if (displayName === current) return { ok: false, error: null };
+  return { ok: true, displayName };
+}
+
+export function validateChangePassword(
+  input: ChangePasswordDraft,
+  email: string,
+): { ok: true; currentPassword: string; newPassword: string } | { ok: false; errors: ChangePasswordErrors } {
+  const errors: ChangePasswordErrors = {};
+  if (input.currentPassword.length === 0) {
+    errors.currentPassword = "Enter your current password.";
+  }
+  const passwordError = passwordProblem(input.newPassword, email);
+  if (passwordError) errors.newPassword = passwordError;
+  else if (input.newPassword === input.currentPassword) {
+    errors.newPassword = "New password must be different from the current password.";
+  }
+  if (input.newPassword !== input.confirmPassword) {
+    errors.confirmPassword = "Passwords do not match.";
+  }
+  if (errors.currentPassword || errors.newPassword || errors.confirmPassword) {
+    return { ok: false, errors };
+  }
+  return { ok: true, currentPassword: input.currentPassword, newPassword: input.newPassword };
+}
+
 export function validateLogin(
   input: LoginDraft,
 ): { ok: true; value: LoginPayload } | { ok: false; errors: LoginErrors } {

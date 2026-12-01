@@ -136,5 +136,8 @@ describe("register form", () => {
     expect(document.body.textContent).not.toContain("Registration successful");
     expect(storageWrites.some((entry) => entry.includes("correct-horse") || entry.includes("access"))).toBe(false);
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+    expect(screen.getByRole("link", { name: "Resend verification email" }).getAttribute("href")).toBe(
+      "/resend-verification",
+    );
   });
 });

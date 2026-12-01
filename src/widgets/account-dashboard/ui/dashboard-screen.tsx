@@ -40,6 +40,7 @@ export function DashboardScreen() {
   return (
     <div className="min-h-dvh bg-background">
       <SiteHeader leading={<Logo href="/dashboard" />}>
+        <span className="hidden min-w-0 max-w-40 truncate text-sm font-semibold sm:inline">{user.displayName}</span>
         <LogoutButton />
       </SiteHeader>
       <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">

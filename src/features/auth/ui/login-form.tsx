@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared";
 import { Button } from "@/shared/ui";
 import { signIn } from "../model/session-store";
-import { LOGIN_INVALID, LOGIN_UNVERIFIED, messageForApiError } from "../model/messages";
+import { LOGIN_INVALID, LOGIN_UNVERIFIED, loginNoticeCopy, messageForApiError } from "../model/messages";
 import { validateLogin, type LoginErrors } from "../model/validation";
 import { useAuth } from "./auth-provider";
 import { PasswordField } from "./password-field";
@@ -85,11 +85,25 @@ export function LoginForm() {
     }
   }
 
+  const notice = loginNoticeCopy(auth.loginNotice);
+
   return (
     <form aria-label="Sign in" noValidate onSubmit={(event) => void onSubmit(event)}>
       <h1 className="font-display text-3xl font-extrabold tracking-tight">Sign in</h1>
       <p className="mt-2 text-sm text-muted">Use the email and password for your Pacificvido account.</p>
       <div className="mt-6 space-y-4">
+        {notice ? (
+          <p
+            role={notice.tone === "success" ? "status" : "alert"}
+            className={
+              notice.tone === "success"
+                ? "rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 text-sm"
+                : "rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            }
+          >
+            {notice.text}
+          </p>
+        ) : null}
         {unverified ? (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm">
             <p>{LOGIN_UNVERIFIED}</p>

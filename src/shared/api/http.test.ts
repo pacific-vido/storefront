@@ -211,4 +211,38 @@ describe("api client", () => {
     controller.abort();
     await expect(pending).rejects.toMatchObject({ kind: "network" });
   });
+
+  it.each([
+    API_PATHS.verifyEmail,
+    API_PATHS.resendVerification,
+    API_PATHS.forgotPassword,
+    API_PATHS.resetPassword,
+  ])("does not send a bearer token or refresh after 401 or 400 on %s", async (path) => {
+    setAccessToken(token);
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(urlOf(input));
+      expect(new Headers(init?.headers).get("Authorization")).toBeNull();
+      if (calls.length === 1) {
+        return jsonResponse(400, { message: "password is invalid", detail: "SMTP token=raw" });
+      }
+      return jsonResponse(401, { message: "SMTP secret token=raw-token" });
+    });
+
+    await expect(
+      apiRequest(path, {
+        method: "POST",
+        json: { token: "raw-token", email: "ada@example.com", newPassword: "correct-horse" },
+      }),
+    ).rejects.toMatchObject({ kind: "validation", serverMessage: "password is invalid" });
+    expect(calls).toEqual([expect.stringContaining(path)]);
+    expect(getAccessToken()).toBe(token);
+
+    await expect(apiRequest(path, { method: "POST", json: { token: "raw-token" } })).rejects.toMatchObject({
+      kind: "unauthorized",
+      serverMessage: null,
+    });
+    expect(calls).toHaveLength(2);
+    expect(calls.every((url) => url.includes(path))).toBe(true);
+  });
 });
