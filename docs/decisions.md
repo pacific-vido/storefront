@@ -62,4 +62,6 @@ Next.js 16.4, React 19.3, Tailwind CSS 4, Vitest 5, TypeScript 5. `@types/node` 
 
 На Railway выкладывается этот frontend, одним web-сервисом. Nest.js, PostgreSQL и хранилище видео по-прежнему отдельные сервисы. Секретов в этом приложении нет: Railway сам задаёт `PORT`. Постоянные видео не должны зависеть от локального диска инстанса; файл здесь не сохраняется.
 
+`NEXT_PUBLIC_API_URL` — публичный `https`-origin Nest API, без пути. В образ он попадает только на `next build`: в `Dockerfile` он объявлен как `ARG`, потому что Railway передаёт переменные сервиса в Docker-сборку только так. Значение `http://localhost:3000` из `.env.example` для этого сервиса не подходит.
+
 Сборка — `output: "standalone"`. `next build` не кладёт `public` и `.next/static` в standalone, поэтому `scripts/prepare-standalone.mjs` копирует их после сборки. Образ описан в `Dockerfile` (`node:24-alpine`): Railway подхватывает его сам. `railway.json` не добавлялся — для новых сервисов Config as Code уже не действует. Процесс слушает `0.0.0.0` и переменную `PORT`, потому что Docker подставляет свой `HOSTNAME`, и без переопределения прокси Railway до сервера не доходит. Единственная картинка — локальный логотип, оптимизатор `next/image` выключен, `sharp` не нужен. Проверка живости — `GET /health`.
