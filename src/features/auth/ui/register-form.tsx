@@ -57,9 +57,14 @@ export function RegisterForm() {
       <div role="status" className="rounded-xl border border-brand/30 bg-brand-soft px-4 py-4">
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Check your email</h1>
         <p className="mt-3 text-sm text-foreground">{REGISTRATION_SUCCESS}</p>
-        <Link href="/login" className={`mt-4 inline-flex ${linkClass}`}>
-          Sign in
-        </Link>
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <Link href="/login" className={linkClass}>
+            Sign in
+          </Link>
+          <Link href="/resend-verification" prefetch={false} className={linkClass}>
+            Resend verification email
+          </Link>
+        </div>
       </div>
     );
   }

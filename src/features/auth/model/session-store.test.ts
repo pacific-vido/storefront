@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "@/shared";
-import { ensureAuthRestored, getAuthSnapshot, resetAuthSessionForTests, signIn, signOut } from "./session-store";
+import { changePassword, ensureAuthRestored, getAuthSnapshot, resetAuthSessionForTests, signIn, signOut, updateProfile } from "./session-store";
 
 const user = {
   id: "6d5f6c1a-1c2b-4d3e-8f90-123456789abc",
@@ -149,5 +149,63 @@ describe("auth session", () => {
     expect(getAuthSnapshot().status).toBe("authenticated");
     expect(getAccessToken()).toBe("access-1");
     expect(getAuthSnapshot().logoutError).not.toContain("Logout could not be completed");
+  });
+
+  it("replaces the signed-in name from the profile response without refresh", async () => {
+    await signIn("ada@example.com", "correct-horse");
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(url);
+      expect(url.endsWith("/api/users/me")).toBe(true);
+      expect(init?.method).toBe("PATCH");
+      expect(JSON.parse(String(init?.body))).toEqual({ displayName: "Ada Lovelace" });
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer access-1");
+      return jsonResponse(200, { ...user, displayName: "Ada Lovelace", passwordHash: "secret-hash" });
+    });
+
+    const saved = await updateProfile("Ada Lovelace");
+
+    expect(saved).toMatchObject({ displayName: "Ada Lovelace", email: "ada@example.com" });
+    expect(saved).not.toHaveProperty("passwordHash");
+    expect(getAuthSnapshot().user?.displayName).toBe("Ada Lovelace");
+    expect(getAccessToken()).toBe("access-1");
+    expect(calls).toEqual(["http://localhost:3000/api/users/me"]);
+  });
+
+  it("drops the local session after a password change and does not refresh or log out", async () => {
+    await signIn("ada@example.com", "correct-horse");
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      expect(JSON.parse(String(init?.body))).toEqual({
+        currentPassword: " OldPassword123!",
+        newPassword: " NewPassword123!",
+      });
+      return jsonResponse(200, { message: "Password changed successfully. Please sign in again." });
+    });
+
+    await changePassword(" OldPassword123!", " NewPassword123!");
+    await ensureAuthRestored();
+
+    expect(calls).toEqual(["POST http://localhost:3000/api/auth/change-password"]);
+    expect(getAccessToken()).toBeNull();
+    expect(getAuthSnapshot()).toMatchObject({
+      status: "unauthenticated",
+      user: null,
+      loginNotice: "password-updated",
+    });
+  });
+
+  it("keeps the session when the password change response is lost", async () => {
+    await signIn("ada@example.com", "correct-horse");
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+
+    await expect(changePassword("OldPassword123!", "NewPassword123!")).rejects.toMatchObject({ kind: "network" });
+
+    expect(getAuthSnapshot().status).toBe("authenticated");
+    expect(getAccessToken()).toBe("access-1");
+    expect(getAuthSnapshot().loginNotice).toBeNull();
   });
 });

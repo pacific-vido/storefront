@@ -46,6 +46,68 @@ export async function logoutAccount(): Promise<void> {
   if (result.status !== 200) throw new ApiError("server", result.status);
 }
 
+export async function verifyEmail(token: string): Promise<void> {
+  const result = await apiRequest(API_PATHS.verifyEmail, {
+    method: "POST",
+    auth: "none",
+    retryOnUnauthorized: false,
+    json: { token },
+  });
+  if (result.status !== 200) throw new ApiError("server", result.status);
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  const result = await apiRequest(API_PATHS.resendVerification, {
+    method: "POST",
+    auth: "none",
+    retryOnUnauthorized: false,
+    json: { email },
+  });
+  if (result.status !== 200) throw new ApiError("server", result.status);
+}
+
+export async function forgotPassword(email: string): Promise<void> {
+  const result = await apiRequest(API_PATHS.forgotPassword, {
+    method: "POST",
+    auth: "none",
+    retryOnUnauthorized: false,
+    json: { email },
+  });
+  if (result.status !== 200) throw new ApiError("server", result.status);
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  const result = await apiRequest(API_PATHS.resetPassword, {
+    method: "POST",
+    auth: "none",
+    retryOnUnauthorized: false,
+    json: { token, newPassword },
+  });
+  if (result.status !== 200) throw new ApiError("server", result.status);
+}
+
+export async function updateProfile(displayName: string): Promise<AuthAccount> {
+  const result = await apiRequest(API_PATHS.updateProfile, {
+    method: "PATCH",
+    json: { displayName },
+  });
+  if (result.status !== 200) throw new ApiError("server", result.status);
+  const account = parseAuthAccount(result.body);
+  if (!account) throw new ApiError("server", result.status);
+  return account;
+}
+
+export async function changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
+  const result = await apiRequest(API_PATHS.changePassword, {
+    method: "POST",
+    json: {
+      currentPassword: input.currentPassword,
+      newPassword: input.newPassword,
+    },
+  });
+  if (result.status !== 200) throw new ApiError("server", result.status);
+}
+
 export async function fetchCurrentAccount(): Promise<AuthAccount> {
   const result = await apiRequest(API_PATHS.me, { method: "GET" });
   if (result.status !== 200) throw new ApiError("server", result.status);

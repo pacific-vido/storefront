@@ -26,10 +26,19 @@ export interface ApiResult {
 let sessionGeneration = 0;
 const refreshFlight = createSingleFlight<string>();
 
-export function resetApiClientForTests(): void {
+/**
+ * Drops the in-memory access token and ignores a refresh that is already in flight.
+ * Does not call the network. Password change uses this because the server has
+ * already revoked every refresh session.
+ */
+export function abandonApiSession(): void {
   sessionGeneration += 1;
   setAccessToken(null);
   refreshFlight.reset();
+}
+
+export function resetApiClientForTests(): void {
+  abandonApiSession();
 }
 
 export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<ApiResult> {
@@ -132,7 +141,17 @@ function settle(result: Exchange): ApiResult {
   if (result.status >= 200 && result.status < 300) {
     return { status: result.status, body: result.body };
   }
-  throw new ApiError(kindForStatus(result.status), result.status);
+  throw new ApiError(kindForStatus(result.status), result.status, readServerMessage(result.body));
+}
+
+function readServerMessage(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const message = (body as { message?: unknown }).message;
+  if (typeof message !== "string") return null;
+  const trimmed = message.trim();
+  if (trimmed.length === 0 || trimmed.length > 180) return null;
+  if (/[\r\n]|token=|smtp|stack|secret/i.test(trimmed)) return null;
+  return trimmed;
 }
 
 function resolveApiUrl(path: string): URL {

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "@/shared";
-import { resetAuthSessionForTests } from "../model/session-store";
+import { endLocalSession, resetAuthSessionForTests } from "../model/session-store";
 import { AuthProvider } from "./auth-provider";
 import { LoginForm } from "./login-form";
 
@@ -136,11 +136,25 @@ describe("login form", () => {
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse" } });
     fireEvent.submit(screen.getByRole("form", { name: "Sign in" }));
 
-    expect(await screen.findByText("Confirm your email before signing in.")).toBeTruthy();
+    expect(await screen.findByText("Please verify your email before signing in.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Resend verification email" }).getAttribute("href")).toBe(
       "/resend-verification",
     );
     expect(document.body.textContent).not.toContain("emailVerifiedAt");
     expect(getAccessToken()).toBeNull();
+  });
+
+  it("shows the notice left by a password change", async () => {
+    installFetch(401, { message: "Unauthorized" });
+    render(
+      <AuthProvider>
+        <LoginForm />
+      </AuthProvider>,
+    );
+    await screen.findByRole("form", { name: "Sign in" });
+    endLocalSession("password-updated");
+
+    expect(await screen.findByText("Password updated. Please sign in again.")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Password changed successfully");
   });
 });

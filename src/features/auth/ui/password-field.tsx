@@ -15,6 +15,8 @@ export function PasswordField({
   disabled,
   name,
   inputRef,
+  hint,
+  visibilityLabel = "password",
 }: {
   id: string;
   label: string;
@@ -25,9 +27,13 @@ export function PasswordField({
   disabled?: boolean;
   name: string;
   inputRef?: Ref<HTMLInputElement>;
+  hint?: string;
+  visibilityLabel?: string;
 }) {
   const [visible, setVisible] = useState(false);
   const errorId = error ? `${id}-error` : undefined;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const describedBy = [hintId, errorId].filter((value): value is string => Boolean(value)).join(" ");
 
   return (
     <div>
@@ -46,7 +52,7 @@ export function PasswordField({
           autoCorrect="off"
           maxLength={128}
           aria-invalid={error ? true : undefined}
-          aria-describedby={errorId}
+          aria-describedby={describedBy || undefined}
           className={`pr-12 ${fieldClass}`}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -55,7 +61,7 @@ export function PasswordField({
           variant="ghost"
           size="icon"
           className="absolute top-1/2 right-1 -translate-y-1/2"
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? `Hide ${visibilityLabel}` : `Show ${visibilityLabel}`}
           aria-pressed={visible}
           aria-controls={id}
           disabled={disabled}
@@ -64,6 +70,11 @@ export function PasswordField({
           {visible ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
         </Button>
       </div>
+      {hint ? (
+        <p id={hintId} className="mt-1 text-sm text-muted">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
         <p id={errorId} role="alert" className="mt-1 text-sm text-danger">
           {error}

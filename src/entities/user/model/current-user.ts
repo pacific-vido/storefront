@@ -1,13 +1,3 @@
-/**
- * The only account the mock app signs in automatically.
- * Public video authors stay in the catalog and are not accounts.
- */
-export const currentUser = {
-  id: "user_stanislav",
-  displayName: "Stanislav",
-  email: "stanislav@example.com",
-} as const;
-
 export function initialsFor(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";

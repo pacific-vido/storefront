@@ -106,9 +106,8 @@ for (const file of sourceFiles) {
         spec.includes("fixtures") ||
         resolved.file.includes(`${path.sep}fixtures.ts`) ||
         resolved.file.includes(`${path.sep}fixtures.tsx`);
-      const insideDemoRepository = file.includes(`${path.sep}features${path.sep}demo-repository${path.sep}`);
-      if (fixtureImport && !insideDemoRepository) {
-        violations.push(`${path.relative(root, file)}: fixtures are private to the demo repository`);
+      if (fixtureImport) {
+        violations.push(`${path.relative(root, file)}: fixtures are not allowed`);
       }
       if (importer.layer === target.layer && importer.slice !== target.slice) {
         violations.push(
