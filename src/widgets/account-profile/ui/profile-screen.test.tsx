@@ -10,6 +10,7 @@ const replace = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: replace }),
+  usePathname: () => "/profile",
 }));
 
 vi.mock("next/link", () => ({
@@ -193,6 +194,7 @@ describe("profile", () => {
     expect(screen.getAllByText("Ada").length).toBeGreaterThan(0);
     expect(screen.getByText("ada@example.com")).toBeTruthy();
     expect(screen.getByText("Member")).toBeTruthy();
+    expect(screen.queryByText("Administration")).toBeNull();
     expect(screen.getByText("Email verified")).toBeTruthy();
     expect(screen.getByText("AD")).toBeTruthy();
     expect(screen.getByText("Email cannot be changed.")).toBeTruthy();

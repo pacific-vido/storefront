@@ -10,6 +10,7 @@ const replace = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: replace }),
+  usePathname: () => "/dashboard",
 }));
 
 vi.mock("next/link", () => ({
@@ -109,6 +110,8 @@ describe("dashboard", () => {
     expect(await screen.findByRole("heading", { name: "Hello, Ada" })).toBeTruthy();
     expect(screen.getByText("ada@example.com")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("/profile");
+    expect(screen.queryByText("Administration")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
     expect(document.body.textContent).not.toContain("memory-access-token");
     expect(localStorage.getItem("accessToken")).toBeNull();
     expect(getAccessToken()).toBe("memory-access-token");
@@ -162,5 +165,27 @@ describe("dashboard", () => {
     expect(screen.getByText("ada@example.com")).toBeTruthy();
     expect(refreshCalls).toBe(refreshes);
     expect(getAccessToken()).toBe("memory-access-token");
+  });
+
+  it("shows administration to a super administrator", async () => {
+    const admin = { ...user, globalRole: "SUPER_ADMIN" };
+    vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+      const url = urlOf(input);
+      if (url.endsWith("/api/auth/refresh")) {
+        return jsonResponse(200, {
+          accessToken: "memory-access-token",
+          tokenType: "Bearer",
+          expiresIn: 900,
+          user: admin,
+        });
+      }
+      if (url.endsWith("/api/auth/me")) return jsonResponse(200, admin);
+      return jsonResponse(500, { message: "secret stack" });
+    });
+
+    renderDashboard();
+    expect(await screen.findByRole("link", { name: "Users" })).toBeTruthy();
+    expect(screen.getByText("Administration")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Users" }).getAttribute("href")).toBe("/admin/users");
   });
 });

@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "@/shared";
-import { changePassword, ensureAuthRestored, getAuthSnapshot, resetAuthSessionForTests, signIn, signOut, updateProfile } from "./session-store";
+import {
+  changePassword,
+  ensureAuthRestored,
+  getAuthSnapshot,
+  refreshCurrentAccount,
+  resetAuthSessionForTests,
+  signIn,
+  signOut,
+  updateProfile,
+} from "./session-store";
 
 const user = {
   id: "6d5f6c1a-1c2b-4d3e-8f90-123456789abc",
@@ -196,6 +205,43 @@ describe("auth session", () => {
       user: null,
       loginNotice: "password-updated",
     });
+  });
+
+  it("replaces the signed-in role from the current profile", async () => {
+    expect(await refreshCurrentAccount()).toBeNull();
+    await signIn("ada@example.com", "correct-horse");
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${String(input)}`);
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer access-1");
+      return jsonResponse(200, { ...user, globalRole: "SUPER_ADMIN", passwordHash: "secret-hash" });
+    });
+
+    const account = await refreshCurrentAccount();
+
+    expect(account?.globalRole).toBe("SUPER_ADMIN");
+    expect(account).not.toHaveProperty("passwordHash");
+    expect(getAuthSnapshot().user?.globalRole).toBe("SUPER_ADMIN");
+    expect(getAccessToken()).toBe("access-1");
+    expect(calls).toEqual(["GET http://localhost:3000/api/auth/me"]);
+  });
+
+  it("ends the local session when the current profile is unauthorized", async () => {
+    await signIn("ada@example.com", "correct-horse");
+    vi.stubGlobal("fetch", () => jsonResponse(401, { message: "Unauthorized", stack: "PrismaClientKnownRequestError" }));
+
+    expect(await refreshCurrentAccount()).toBeNull();
+    expect(getAuthSnapshot()).toMatchObject({ status: "unauthenticated", user: null, loginNotice: "session-ended" });
+    expect(getAccessToken()).toBeNull();
+  });
+
+  it("keeps the signed-in account when the profile request cannot connect", async () => {
+    await signIn("ada@example.com", "correct-horse");
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+
+    expect((await refreshCurrentAccount())?.email).toBe("ada@example.com");
+    expect(getAuthSnapshot().status).toBe("authenticated");
+    expect(getAccessToken()).toBe("access-1");
   });
 
   it("keeps the session when the password change response is lost", async () => {

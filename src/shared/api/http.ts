@@ -141,7 +141,12 @@ function settle(result: Exchange): ApiResult {
   if (result.status >= 200 && result.status < 300) {
     return { status: result.status, body: result.body };
   }
-  throw new ApiError(kindForStatus(result.status), result.status, readServerMessage(result.body));
+  throw new ApiError(
+    kindForStatus(result.status),
+    result.status,
+    readServerMessage(result.body),
+    readServerCode(result.body),
+  );
 }
 
 function readServerMessage(body: unknown): string | null {
@@ -152,6 +157,13 @@ function readServerMessage(body: unknown): string | null {
   if (trimmed.length === 0 || trimmed.length > 180) return null;
   if (/[\r\n]|token=|smtp|stack|secret/i.test(trimmed)) return null;
   return trimmed;
+}
+
+function readServerCode(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const code = (body as { code?: unknown }).code;
+  if (typeof code !== "string" || !/^[A-Z0-9_]{1,64}$/.test(code)) return null;
+  return code;
 }
 
 function resolveApiUrl(path: string): URL {

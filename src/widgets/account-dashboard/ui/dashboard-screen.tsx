@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { LogoutButton, useAuth } from "@/features/auth";
+import { AccountMenu, LogoutButton, useAuth } from "@/features/auth";
 import { Logo, SiteHeader } from "@/shared/ui";
 
 export function DashboardScreen() {
@@ -39,7 +39,7 @@ export function DashboardScreen() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <SiteHeader leading={<Logo href="/dashboard" />}>
+      <SiteHeader leading={<Logo href="/dashboard" />} center={<AccountMenu />}>
         <span className="hidden min-w-0 max-w-40 truncate text-sm font-semibold sm:inline">{user.displayName}</span>
         <LogoutButton />
       </SiteHeader>

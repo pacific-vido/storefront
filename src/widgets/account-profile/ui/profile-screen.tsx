@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { initialsFor, type GlobalRoleName } from "@/entities/user";
-import { ChangePasswordForm, LogoutButton, ProfileNameForm, useAuth } from "@/features/auth";
+import { AccountMenu, ChangePasswordForm, LogoutButton, ProfileNameForm, useAuth } from "@/features/auth";
 import { Logo, SiteHeader } from "@/shared/ui";
 
 const linkClass = "text-sm font-semibold text-link underline decoration-brand/40 underline-offset-2";
@@ -48,7 +48,7 @@ export function ProfileScreen() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <SiteHeader leading={<Logo href="/dashboard" />}>
+      <SiteHeader leading={<Logo href="/dashboard" />} center={<AccountMenu />}>
         <span className="hidden min-w-0 max-w-40 truncate text-sm font-semibold sm:inline">{user.displayName}</span>
         <LogoutButton />
       </SiteHeader>

@@ -65,6 +65,33 @@ export async function signOut(): Promise<void> {
   publish({ status: "unauthenticated", user: null, logoutError: null, loginNotice: null });
 }
 
+/**
+ * Loads GET /api/auth/me and replaces the signed-in account.
+ * A 401 ends the local session. A transport failure leaves the current account in place.
+ */
+export async function refreshCurrentAccount(): Promise<AuthAccount | null> {
+  const seen = writeId;
+  if (snapshot.status !== "authenticated" || !snapshot.user) return null;
+  try {
+    const user = await fetchCurrentAccount();
+    if (seen !== writeId) return snapshot.status === "authenticated" ? snapshot.user : null;
+    publish({
+      status: "authenticated",
+      user,
+      logoutError: snapshot.logoutError,
+      loginNotice: snapshot.loginNotice,
+    });
+    return user;
+  } catch (error) {
+    if (seen !== writeId) return snapshot.status === "authenticated" ? snapshot.user : null;
+    if (error instanceof ApiError && error.kind === "unauthorized") {
+      endLocalSession("session-ended");
+      return null;
+    }
+    return snapshot.user;
+  }
+}
+
 export async function updateProfile(displayName: string): Promise<AuthAccount> {
   const seen = writeId;
   const user = await requestProfileUpdate(displayName);

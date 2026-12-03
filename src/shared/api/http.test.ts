@@ -245,4 +245,33 @@ describe("api client", () => {
     expect(calls).toHaveLength(2);
     expect(calls.every((url) => url.includes(path))).toBe(true);
   });
+
+  it("keeps an admin error code and maps 404 without a stack", async () => {
+    setAccessToken(token);
+    vi.stubGlobal("fetch", () =>
+      jsonResponse(409, {
+        statusCode: 409,
+        message: "At least one active super administrator must remain",
+        code: "LAST_ACTIVE_SUPER_ADMIN",
+        stack: "PrismaClientKnownRequestError",
+      }),
+    );
+
+    await expect(
+      apiRequest("/api/admin/users/user-1/role", { method: "PATCH", json: { globalRole: "USER" } }),
+    ).rejects.toMatchObject({
+      kind: "conflict",
+      status: 409,
+      code: "LAST_ACTIVE_SUPER_ADMIN",
+      serverMessage: "At least one active super administrator must remain",
+    });
+
+    vi.stubGlobal("fetch", () => jsonResponse(404, { message: "User was not found", code: "not a code", stack: "Prisma" }));
+    await expect(apiRequest("/api/admin/users/missing")).rejects.toMatchObject({
+      kind: "not-found",
+      status: 404,
+      code: null,
+      serverMessage: "User was not found",
+    });
+  });
 });
