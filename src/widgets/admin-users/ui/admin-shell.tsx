@@ -2,8 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AccountMenu, LogoutButton, RequireRole, useAuth } from "@/features/auth";
-import { Logo, SiteHeader } from "@/shared/ui";
+import { RequireRole, useAuth } from "@/features/auth";
 
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
@@ -29,18 +28,10 @@ export function AdminIndexRedirect() {
 
 function AdminFrame({ children }: { children: ReactNode }) {
   const auth = useAuth();
-  const user = auth.user;
-  if (!user) return null;
-
+  if (!auth.user) return null;
   return (
-    <div className="min-h-dvh bg-background">
-      <SiteHeader leading={<Logo href="/dashboard" />} center={<AccountMenu includeAccountLinks />}>
-        <span className="hidden min-w-0 max-w-40 truncate text-sm font-semibold sm:inline">{user.displayName}</span>
-        <LogoutButton />
-      </SiteHeader>
-      <div key={user.id} className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        {children}
-      </div>
+    <div key={auth.user.id} className="min-w-0">
+      {children}
     </div>
   );
 }

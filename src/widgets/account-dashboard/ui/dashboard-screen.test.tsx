@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, resetAuthSessionForTests, updateProfile } from "@/features/auth";
 import { getAccessToken } from "@/shared";
@@ -82,8 +82,7 @@ describe("dashboard", () => {
     expect(document.body.textContent).not.toContain("memory-access-token");
   });
 
-  it("shows the signed-in person and signs out only when the server confirms it", async () => {
-    let logoutMode: "ok" | "network" = "ok";
+  it("shows the signed-in person without its own header", async () => {
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = urlOf(input);
       if (url.endsWith("/api/auth/refresh")) {
@@ -99,10 +98,6 @@ describe("dashboard", () => {
         if (authorization !== "Bearer memory-access-token") return jsonResponse(401, { message: "Unauthorized" });
         return jsonResponse(200, user);
       }
-      if (url.endsWith("/api/auth/logout")) {
-        if (logoutMode === "network") return Promise.reject(new TypeError("Failed to fetch"));
-        return jsonResponse(200, { message: "Logged out successfully." });
-      }
       return jsonResponse(500, { message: "secret stack" });
     });
 
@@ -110,29 +105,13 @@ describe("dashboard", () => {
     expect(await screen.findByRole("heading", { name: "Hello, Ada" })).toBeTruthy();
     expect(screen.getByText("ada@example.com")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("/profile");
+    expect(screen.queryByRole("banner")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
     expect(screen.queryByText("Administration")).toBeNull();
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
     expect(document.body.textContent).not.toContain("memory-access-token");
     expect(localStorage.getItem("accessToken")).toBeNull();
     expect(getAccessToken()).toBe("memory-access-token");
-
-    logoutMode = "network";
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
-    expect(
-      await screen.findByText("We couldn't confirm sign-out with the server. Your session may still be active."),
-    ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Hello, Ada" })).toBeTruthy();
-    expect(replace).not.toHaveBeenCalled();
-    expect(getAccessToken()).toBe("memory-access-token");
-    expect(document.body.textContent).not.toContain("Failed to fetch");
-
-    logoutMode = "ok";
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
-    await screen.findByText("Redirecting to sign in…");
-    await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/login");
-    });
-    expect(getAccessToken()).toBeNull();
   });
 
   it("shows a renamed account on the dashboard without another refresh", async () => {
@@ -167,25 +146,4 @@ describe("dashboard", () => {
     expect(getAccessToken()).toBe("memory-access-token");
   });
 
-  it("shows administration to a super administrator", async () => {
-    const admin = { ...user, globalRole: "SUPER_ADMIN" };
-    vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
-      const url = urlOf(input);
-      if (url.endsWith("/api/auth/refresh")) {
-        return jsonResponse(200, {
-          accessToken: "memory-access-token",
-          tokenType: "Bearer",
-          expiresIn: 900,
-          user: admin,
-        });
-      }
-      if (url.endsWith("/api/auth/me")) return jsonResponse(200, admin);
-      return jsonResponse(500, { message: "secret stack" });
-    });
-
-    renderDashboard();
-    expect(await screen.findByRole("link", { name: "Users" })).toBeTruthy();
-    expect(screen.getByText("Administration")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Users" }).getAttribute("href")).toBe("/admin/users");
-  });
 });

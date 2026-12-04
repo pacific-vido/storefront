@@ -1,6 +1,5 @@
 "use client";
 
-export { AccountMenu } from "./ui/account-menu";
 export { AuthProvider, useAuth } from "./ui/auth-provider";
 export { RequireRole } from "./ui/require-role";
 export { ChangePasswordForm } from "./ui/change-password-form";

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { initialsFor, type GlobalRoleName } from "@/entities/user";
-import { AccountMenu, ChangePasswordForm, LogoutButton, ProfileNameForm, useAuth } from "@/features/auth";
-import { Logo, SiteHeader } from "@/shared/ui";
+import { ChangePasswordForm, ProfileNameForm, useAuth } from "@/features/auth";
+import { Logo } from "@/shared/ui";
 
 const linkClass = "text-sm font-semibold text-link underline decoration-brand/40 underline-offset-2";
 
@@ -47,12 +47,7 @@ export function ProfileScreen() {
   const { user } = auth;
 
   return (
-    <div className="min-h-dvh bg-background">
-      <SiteHeader leading={<Logo href="/dashboard" />} center={<AccountMenu />}>
-        <span className="hidden min-w-0 max-w-40 truncate text-sm font-semibold sm:inline">{user.displayName}</span>
-        <LogoutButton />
-      </SiteHeader>
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl">
         <Link href="/dashboard" prefetch={false} className={linkClass}>
           Back to dashboard
         </Link>
@@ -113,6 +108,5 @@ export function ProfileScreen() {
           </section>
         </div>
       </main>
-    </div>
   );
 }

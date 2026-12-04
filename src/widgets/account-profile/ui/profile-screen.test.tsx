@@ -194,6 +194,8 @@ describe("profile", () => {
     expect(screen.getAllByText("Ada").length).toBeGreaterThan(0);
     expect(screen.getByText("ada@example.com")).toBeTruthy();
     expect(screen.getByText("Member")).toBeTruthy();
+    expect(screen.queryByRole("banner")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
     expect(screen.queryByText("Administration")).toBeNull();
     expect(screen.getByText("Email verified")).toBeTruthy();
     expect(screen.getByText("AD")).toBeTruthy();

@@ -113,6 +113,8 @@ describe("admin access", () => {
     role = "USER";
     renderAdmin();
     expect(await screen.findByRole("heading", { name: "Access denied" })).toBeTruthy();
+    expect(screen.queryByRole("banner")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.queryByRole("heading", { name: "User management" })).toBeNull();
     expect(screen.queryByText("Administration")).toBeNull();
     expect(adminCalls()).toEqual([]);
@@ -140,6 +142,7 @@ describe("admin access", () => {
     releaseConfirm(jsonResponse(200, actor));
     expect(await screen.findByText("Opening user management…")).toBeTruthy();
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/users"));
-    expect(screen.getByText("Administration")).toBeTruthy();
+    expect(screen.queryByRole("banner")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });

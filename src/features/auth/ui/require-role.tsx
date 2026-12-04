@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { GlobalRoleName } from "@/entities/user";
-import { Logo, SiteHeader } from "@/shared/ui";
 import { refreshCurrentAccount } from "../model/session-store";
-import { LogoutButton } from "./logout-button";
 import { useAuth } from "./auth-provider";
 
 const linkClass = "mt-6 inline-flex font-semibold text-link underline decoration-brand/40 underline-offset-2";
@@ -62,18 +60,13 @@ export function RequireRole({
 
   if (auth.user.globalRole !== role) {
     return (
-      <div className="min-h-dvh bg-background">
-        <SiteHeader leading={<Logo href="/dashboard" />}>
-          <LogoutButton />
-        </SiteHeader>
-        <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight">Access denied</h1>
-          <p className="mt-2 text-sm text-muted">You do not have access to administration.</p>
-          <Link href="/dashboard" prefetch={false} className={linkClass}>
-            Back to dashboard
-          </Link>
-        </main>
-      </div>
+      <main className="mx-auto w-full max-w-3xl">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight">Access denied</h1>
+        <p className="mt-2 text-sm text-muted">You do not have access to administration.</p>
+        <Link href="/dashboard" prefetch={false} className={linkClass}>
+          Back to dashboard
+        </Link>
+      </main>
     );
   }
 
@@ -82,9 +75,8 @@ export function RequireRole({
 
 function GateLoading({ label }: { label: string }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4">
-      <Logo />
-      <p role="status" className="mt-6 text-sm text-muted">
+    <main className="py-8">
+      <p role="status" className="text-sm text-muted">
         {label}
       </p>
     </main>
