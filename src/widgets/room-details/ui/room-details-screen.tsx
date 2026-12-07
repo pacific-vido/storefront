@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FolderLock, Lock } from "lucide-react";
@@ -18,7 +18,8 @@ import {
   subscribeRoomNotice,
 } from "@/features/rooms";
 import { ApiError } from "@/shared";
-import { Badge, Button, Skeleton, StatusPanel } from "@/shared/ui";
+import { Badge, Button, Skeleton, StatusPanel, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
+import { RoomMembersPanel, type MemberSummary } from "./room-members-panel";
 
 type Phase = "loading" | "ready" | "error" | "unavailable";
 type DialogState = "edit" | "delete" | null;
@@ -35,6 +36,7 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [reload, setReload] = useState(0);
+  const [memberSummary, setMemberSummary] = useState<MemberSummary>({ status: "loading", count: null });
   const notice = useSyncExternalStore(subscribeRoomNotice, getRoomNotice, getServerRoomNotice);
   const roomSeq = useRef(0);
   const noticeUser = useRef<string | null>(null);
@@ -48,6 +50,7 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
     setLoadError(null);
     setActionError(null);
     setDialog(null);
+    setMemberSummary({ status: "loading", count: null });
   }
 
   useEffect(() => {
@@ -99,6 +102,10 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
     };
   }, [auth.status, reload, roomId, userId]);
 
+  const onMemberSummary = useCallback((next: MemberSummary) => {
+    setMemberSummary((current) => (current.status === next.status && current.count === next.count ? current : next));
+  }, []);
+
   function redirectToLogin() {
     endLocalSession("session-ended");
     replaceRef.current("/login");
@@ -135,6 +142,14 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
     setDialog(null);
     setRoom(null);
     queueRoomNotice("Room deleted.");
+    replaceRef.current("/rooms");
+  }
+
+  function onLeft() {
+    if (getAuthSnapshot().user?.id !== userId) return;
+    setDialog(null);
+    setRoom(null);
+    queueRoomNotice("Room left.");
     replaceRef.current("/rooms");
   }
 
@@ -238,20 +253,13 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
               Your role: <span className="font-semibold">{ROOM_ROLE_LABEL[room.myRole]}</span>
             </p>
             <p className="mt-1 text-xs text-muted">Updated {formatRoomTimestamp(room.updatedAt)}</p>
+            <ul aria-label="Room summary" className="mt-4 flex flex-wrap gap-2">
+              <li className="rounded-full border border-border bg-card px-3 py-1 text-sm">{memberStat(memberSummary)}</li>
+              <li className="rounded-full border border-border bg-card px-3 py-1 text-sm">Videos not available</li>
+              <li className="rounded-full border border-border bg-card px-3 py-1 text-sm">Playlists not available</li>
+            </ul>
           </div>
         </div>
-        {actions.canEdit ? (
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-            <Button type="button" variant="secondary" onClick={() => setDialog("edit")}>
-              Edit room
-            </Button>
-            {actions.canDelete ? (
-              <Button type="button" variant="secondary" onClick={() => setDialog("delete")}>
-                Delete room
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
       </div>
       <div aria-live="polite">
         {notice ? (
@@ -265,12 +273,66 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
           </p>
         ) : null}
       </div>
-      <section aria-label="Room content" className="mt-8">
-        <StatusPanel
-          title="Your room is ready."
-          body="Video uploads and member invitations will be available in a future update."
-        />
-      </section>
+      <Tabs defaultValue="members" className="mt-8 min-w-0">
+        <TabsList aria-label="Room sections">
+          <TabsTrigger value="videos">Videos</TabsTrigger>
+          <TabsTrigger value="playlists">Playlists</TabsTrigger>
+          <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+        <TabsContent value="videos">
+          <StatusPanel
+            title="Videos are not available yet."
+            body="Video upload and playback will be added in a later update."
+          />
+        </TabsContent>
+        <TabsContent value="playlists">
+          <StatusPanel
+            title="Playlists are not available yet."
+            body="Playlists will be added in a later update."
+          />
+        </TabsContent>
+        <TabsContent value="members">
+          <RoomMembersPanel
+            roomId={room.id}
+            roomTitle={room.title}
+            userId={userId}
+            myRole={room.myRole}
+            listGeneration={reload}
+            onSummary={onMemberSummary}
+            onNotice={queueRoomNotice}
+            onLeft={onLeft}
+            onForbidden={onForbidden}
+            onUnavailable={showUnavailable}
+            onUnauthorized={redirectToLogin}
+          />
+        </TabsContent>
+        <TabsContent value="settings">
+          {actions.canEdit || actions.canDelete ? (
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <h2 className="text-lg font-bold">Room settings</h2>
+              <p className="mt-2 text-sm text-muted">Update the name and description, or delete the room.</p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                {actions.canEdit ? (
+                  <Button type="button" variant="secondary" onClick={() => setDialog("edit")}>
+                    Edit room
+                  </Button>
+                ) : null}
+                {actions.canDelete ? (
+                  <Button type="button" variant="secondary" onClick={() => setDialog("delete")}>
+                    Delete room
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <StatusPanel
+              title="Only the owner can change these settings."
+              body="You can watch this room and leave it from the Members tab."
+            />
+          )}
+        </TabsContent>
+      </Tabs>
       {dialog === "edit" ? (
         <EditRoomDialog
           key={`${room.id}:${room.updatedAt}`}
@@ -294,4 +356,10 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
       ) : null}
     </section>
   );
+}
+
+function memberStat(summary: MemberSummary): string {
+  if (summary.status === "loading" || summary.count === null) return "Members loading";
+  if (summary.status === "error") return "Members unavailable";
+  return summary.count === 1 ? "1 member" : `${summary.count} members`;
 }

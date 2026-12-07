@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/shared/ui";
 import { emailCooldownMessage, messageForApiError } from "../model/messages";
+import { authPathWithReturn, authReturnLabel } from "../model/return-path";
 import { validateEmailAddress } from "../model/validation";
 import { TextEntry } from "./text-entry";
+import { useAuthReturnPath } from "./use-auth-return-path";
 
 const COOLDOWN_MS = 60_000;
 const linkClass = "font-semibold text-link underline decoration-brand/40 underline-offset-2";
@@ -28,6 +30,8 @@ export function NeutralEmailForm({
   pendingLabel: string;
   onRequest: (email: string) => Promise<void>;
 }) {
+  const returnPath = useAuthReturnPath();
+  const returnLabel = authReturnLabel(returnPath);
   const baseId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
   const pendingRef = useRef(false);
@@ -114,10 +118,15 @@ export function NeutralEmailForm({
           {pending ? pendingLabel : submitLabel}
         </Button>
       </div>
-      <p className="mt-5 text-center text-sm text-muted">
-        <Link href="/login" className={linkClass}>
+      <p className="mt-5 flex flex-col items-center gap-3 text-center text-sm text-muted">
+        <Link href={authPathWithReturn("/login", returnPath)} className={linkClass}>
           Sign in
         </Link>
+        {returnPath && returnLabel ? (
+          <Link href={returnPath} prefetch={false} className={linkClass}>
+            {returnLabel}
+          </Link>
+        ) : null}
       </p>
     </form>
   );

@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/verify-email", headers: noReferrer },
       { source: "/reset-password", headers: noReferrer },
+      { source: "/invitations/accept", headers: noReferrer },
     ];
   },
   output: "standalone",

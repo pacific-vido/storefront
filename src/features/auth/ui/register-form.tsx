@@ -7,16 +7,19 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui";
 import { registerAccount } from "../api/auth-api";
 import { messageForApiError, REGISTRATION_SUCCESS } from "../model/messages";
+import { authPathWithReturn } from "../model/return-path";
 import { validateRegister, type RegisterErrors } from "../model/validation";
 import { useAuth } from "./auth-provider";
 import { PasswordField } from "./password-field";
 import { TextEntry } from "./text-entry";
+import { useAuthReturnPath } from "./use-auth-return-path";
 
 const linkClass = "font-semibold text-link underline decoration-brand/40 underline-offset-2";
 
 export function RegisterForm() {
   const auth = useAuth();
   const router = useRouter();
+  const returnPath = useAuthReturnPath();
   const baseId = useId();
   const pendingRef = useRef(false);
   const displayNameRef = useRef<HTMLInputElement>(null);
@@ -33,8 +36,9 @@ export function RegisterForm() {
   const [succeeded, setSucceeded] = useState(false);
 
   useEffect(() => {
-    if (auth.status === "authenticated") router.replace("/dashboard");
-  }, [auth.status, router]);
+    if (auth.status !== "authenticated" || returnPath === undefined) return;
+    router.replace(returnPath ?? "/dashboard");
+  }, [auth.status, returnPath, router]);
 
   if (auth.status === "initializing") {
     return (
@@ -47,7 +51,7 @@ export function RegisterForm() {
   if (auth.status === "authenticated") {
     return (
       <p role="status" className="text-sm text-muted">
-        Redirecting to your dashboard…
+        {returnPath ? "Redirecting…" : "Redirecting to your dashboard…"}
       </p>
     );
   }
@@ -58,10 +62,10 @@ export function RegisterForm() {
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Check your email</h1>
         <p className="mt-3 text-sm text-foreground">{REGISTRATION_SUCCESS}</p>
         <div className="mt-4 flex flex-col items-start gap-3">
-          <Link href="/login" className={linkClass}>
+          <Link href={authPathWithReturn("/login", returnPath)} className={linkClass}>
             Sign in
           </Link>
-          <Link href="/resend-verification" prefetch={false} className={linkClass}>
+          <Link href={authPathWithReturn("/resend-verification", returnPath)} prefetch={false} className={linkClass}>
             Resend verification email
           </Link>
         </div>
@@ -167,7 +171,7 @@ export function RegisterForm() {
       </div>
       <p className="mt-5 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className={linkClass}>
+        <Link href={authPathWithReturn("/login", returnPath)} className={linkClass}>
           Sign in
         </Link>
       </p>

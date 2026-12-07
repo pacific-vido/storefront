@@ -6,18 +6,21 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared";
 import { Button } from "@/shared/ui";
+import { authPathWithReturn } from "../model/return-path";
 import { signIn } from "../model/session-store";
 import { LOGIN_INVALID, LOGIN_UNVERIFIED, loginNoticeCopy, messageForApiError } from "../model/messages";
 import { validateLogin, type LoginErrors } from "../model/validation";
 import { useAuth } from "./auth-provider";
 import { PasswordField } from "./password-field";
 import { TextEntry } from "./text-entry";
+import { useAuthReturnPath } from "./use-auth-return-path";
 
 const linkClass = "font-semibold text-link underline decoration-brand/40 underline-offset-2";
 
 export function LoginForm() {
   const auth = useAuth();
   const router = useRouter();
+  const returnPath = useAuthReturnPath();
   const baseId = useId();
   const pendingRef = useRef(false);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -30,8 +33,9 @@ export function LoginForm() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (auth.status === "authenticated") router.replace("/dashboard");
-  }, [auth.status, router]);
+    if (auth.status !== "authenticated" || returnPath === undefined) return;
+    router.replace(returnPath ?? "/dashboard");
+  }, [auth.status, returnPath, router]);
 
   if (auth.status === "initializing") {
     return (
@@ -44,7 +48,7 @@ export function LoginForm() {
   if (auth.status === "authenticated") {
     return (
       <p role="status" className="text-sm text-muted">
-        Redirecting to your dashboard…
+        {returnPath ? "Redirecting…" : "Redirecting to your dashboard…"}
       </p>
     );
   }
@@ -107,7 +111,7 @@ export function LoginForm() {
         {unverified ? (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm">
             <p>{LOGIN_UNVERIFIED}</p>
-            <Link href="/resend-verification" prefetch={false} className={`mt-2 inline-flex ${linkClass}`}>
+            <Link href={authPathWithReturn("/resend-verification", returnPath)} prefetch={false} className={`mt-2 inline-flex ${linkClass}`}>
               Resend verification email
             </Link>
           </div>
@@ -153,7 +157,7 @@ export function LoginForm() {
       </div>
       <p className="mt-5 text-center text-sm text-muted">
         New to Pacificvido?{" "}
-        <Link href="/register" className={linkClass}>
+        <Link href={authPathWithReturn("/register", returnPath)} className={linkClass}>
           Create account
         </Link>
       </p>

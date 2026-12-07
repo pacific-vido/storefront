@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Button } from "@/shared/ui";
+import { authPathWithReturn } from "../model/return-path";
 import {
   VERIFY_INVALID,
   VERIFY_MALFORMED,
@@ -12,6 +13,7 @@ import {
   VERIFY_UNCERTAIN,
   RATE_LIMIT_ERROR,
 } from "../model/messages";
+import { useAuthReturnPath } from "./use-auth-return-path";
 import {
   captureEmailVerificationToken,
   getOneTimeServerSnapshot,
@@ -34,7 +36,10 @@ function useVerifyView(): OneTimeView {
 
 export function VerifyEmailScreen() {
   const view = useVerifyView();
+  const returnPath = useAuthReturnPath();
   const pendingRef = useRef(false);
+  const signInHref = authPathWithReturn("/login", returnPath);
+  const resendHref = authPathWithReturn("/resend-verification", returnPath);
 
   async function onVerify() {
     if (pendingRef.current) return;
@@ -62,7 +67,7 @@ export function VerifyEmailScreen() {
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Email verified</h1>
         <p className="mt-3 text-sm text-foreground">{VERIFY_SUCCESS}</p>
         <Button asChild className="mt-4 w-full">
-          <Link href="/login" prefetch={false}>
+          <Link href={signInHref} prefetch={false}>
             Sign in
           </Link>
         </Button>
@@ -86,7 +91,7 @@ export function VerifyEmailScreen() {
             {submitting ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
             {submitting ? "Verifying…" : "Verify email"}
           </Button>
-          <Link href="/resend-verification" prefetch={false} className={linkClass}>
+          <Link href={resendHref} prefetch={false} className={linkClass}>
             Resend verification email
           </Link>
         </div>
@@ -109,11 +114,11 @@ export function VerifyEmailScreen() {
       <p className="mt-3 text-sm">{message}</p>
       <div className="mt-4 flex flex-col items-start gap-3">
         {view.status === "uncertain" ? (
-          <Link href="/login" prefetch={false} className={linkClass}>
+          <Link href={signInHref} prefetch={false} className={linkClass}>
             Sign in
           </Link>
         ) : null}
-        <Link href="/resend-verification" prefetch={false} className={linkClass}>
+        <Link href={resendHref} prefetch={false} className={linkClass}>
           Resend verification email
         </Link>
       </div>

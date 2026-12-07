@@ -124,6 +124,29 @@ describe("room details", () => {
       return jsonResponse(200, { accessToken: "memory-access-token", tokenType: "Bearer", expiresIn: 900 });
     }
     if (url.pathname === "/api/auth/me") return jsonResponse(200, controls.user);
+    if (url.pathname === `/api/rooms/${shownId}/members` && method === "GET") {
+      const owner = {
+        userId: controls.current.ownerId,
+        displayName: controls.current.ownerId === userId ? "Ada" : "Owner",
+        role: "OWNER",
+        joinedAt: controls.current.createdAt,
+      };
+      const self =
+        controls.current.myRole === "OWNER"
+          ? []
+          : [
+              {
+                userId: controls.user.id,
+                displayName: controls.user.displayName,
+                role: controls.current.myRole,
+                joinedAt: "2026-12-05T08:00:00.000Z",
+              },
+            ];
+      return jsonResponse(200, { items: [owner, ...self] });
+    }
+    if (url.pathname === `/api/rooms/${shownId}/invitations` && method === "GET") {
+      return jsonResponse(200, { items: [] });
+    }
     if (url.pathname === `/api/rooms/${shownId}` && method === "GET") {
       if (controls.hangGet) {
         return new Promise<Response>((resolve) => {
@@ -181,9 +204,16 @@ describe("room details", () => {
     expect(screen.getByText("Your role:")).toBeTruthy();
     expect(screen.getAllByText("Owner").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "All rooms" }).getAttribute("href")).toBe("/rooms");
-    expect(screen.getByRole("heading", { name: "Your room is ready." })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Videos" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Playlists" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Members" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Settings" })).toBeTruthy();
+    expect(screen.getByText("Videos not available")).toBeTruthy();
+    expect(screen.getByText("Playlists not available")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Your room is ready." })).toBeNull();
     expect(screen.queryByRole("button", { name: "Upload video" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Invite members" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Invite member" })).toBeTruthy();
+    expect(await screen.findByText("1 member")).toBeTruthy();
     expect(calls.some((call) => call.method === "GET" && call.url === `/api/rooms/${roomId}`)).toBe(true);
     expect(calls.some((call) => call.url.includes("/api/admin"))).toBe(false);
   });
@@ -192,8 +222,15 @@ describe("room details", () => {
     controls.current = room({ myRole: "EDITOR", ownerId: otherUserId });
     const editor = renderRoom();
     expect((await screen.findAllByText("Editor")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Invite member" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change to viewer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove from room" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Leave room" })).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
     expect(screen.queryByRole("button", { name: "Edit room" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete room" })).toBeNull();
+    expect(calls.some((call) => call.url.includes("/invitations"))).toBe(false);
+    expect(calls.some((call) => call.method === "PATCH" || call.method === "DELETE")).toBe(false);
     editor.unmount();
 
     controls.user = account(userId, "SUPER_ADMIN");
@@ -201,6 +238,9 @@ describe("room details", () => {
     renderRoom();
     expect((await screen.findAllByText("Viewer")).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Personal training" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Invite member" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Leave room" })).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
     expect(screen.queryByRole("button", { name: "Edit room" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete room" })).toBeNull();
   });
@@ -232,6 +272,7 @@ describe("room details", () => {
 
   it("saves a changed description and leaves an unchanged form unsent", async () => {
     renderRoom();
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Settings" }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit room" }));
     const dialog = screen.getByRole("dialog");
     expect((within(dialog).getByLabelText("Room name") as HTMLInputElement).value).toBe("Personal training");
@@ -256,6 +297,7 @@ describe("room details", () => {
   it("refreshes the role after a forbidden save", async () => {
     controls.patchStatus = 403;
     renderRoom();
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Settings" }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit room" }));
     fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Room name"), { target: { value: "Strength" } });
     controls.current = room({ myRole: "VIEWER", ownerId: otherUserId });
@@ -271,6 +313,7 @@ describe("room details", () => {
   it("closes the editor when the room disappears", async () => {
     controls.patchStatus = 404;
     renderRoom();
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Settings" }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit room" }));
     fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Room name"), { target: { value: "Strength" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
@@ -281,6 +324,7 @@ describe("room details", () => {
 
   it("cancels deletion, then leaves the room after an empty 204", async () => {
     renderRoom();
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Settings" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete room" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -299,6 +343,7 @@ describe("room details", () => {
   it("shows a delete failure without removing the room", async () => {
     controls.deleteStatus = 500;
     renderRoom();
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Settings" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete room" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete room" }));
     expect(await screen.findByText("Something went wrong. Try again.")).toBeTruthy();

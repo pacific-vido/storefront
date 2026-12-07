@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "@/shared";
+import { resetAuthReturnForTests } from "../model/return-path";
 import { endLocalSession, resetAuthSessionForTests } from "../model/session-store";
 import { AuthProvider } from "./auth-provider";
 import { LoginForm } from "./login-form";
@@ -59,6 +60,8 @@ describe("login form", () => {
   afterEach(() => {
     cleanup();
     resetAuthSessionForTests();
+    resetAuthReturnForTests();
+    window.history.replaceState(null, "", "/login");
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
@@ -156,5 +159,47 @@ describe("login form", () => {
 
     expect(await screen.findByText("Password updated. Please sign in again.")).toBeTruthy();
     expect(document.body.textContent).not.toContain("Password changed successfully");
+  });
+
+  it("returns to an invitation after sign-in and ignores an external return path", async () => {
+    window.history.replaceState(null, "", "/login?returnUrl=%2Finvitations%2Faccept");
+    installFetch(200, {
+      accessToken: "memory-access-token",
+      tokenType: "Bearer",
+      expiresIn: 900,
+      user,
+    });
+    const invitation = render(
+      <AuthProvider>
+        <LoginForm />
+      </AuthProvider>,
+    );
+    await screen.findByRole("form", { name: "Sign in" });
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe(
+        "/register?returnUrl=%2Finvitations%2Faccept",
+      );
+    });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse" } });
+    fireEvent.submit(screen.getByRole("form", { name: "Sign in" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/invitations/accept"));
+    expect(replace).not.toHaveBeenCalledWith("/dashboard");
+    invitation.unmount();
+
+    replace.mockReset();
+    resetAuthSessionForTests();
+    window.history.replaceState(null, "", "/login?returnUrl=https%3A%2F%2Fevil.example%2Fphish");
+    render(
+      <AuthProvider>
+        <LoginForm />
+      </AuthProvider>,
+    );
+    await screen.findByRole("form", { name: "Sign in" });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse" } });
+    fireEvent.submit(screen.getByRole("form", { name: "Sign in" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
+    expect(replace).not.toHaveBeenCalledWith("https://evil.example/phish");
   });
 });
