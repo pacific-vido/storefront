@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthProvider, LoginForm, resetAuthSessionForTests } from "@/features/auth";
+import { AuthProvider, LoginForm, resetAuthSessionForTests, useAuth } from "@/features/auth";
 import { getAccessToken } from "@/shared";
 import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { ProfileScreen } from "./profile-screen";
@@ -114,11 +114,18 @@ function count(suffix: string): number {
   return calls.filter((call) => call.url.endsWith(suffix)).length;
 }
 
-function renderProfile() {
+/** Same session snapshot the workspace header renders. */
+function SessionHeader() {
+  const auth = useAuth();
+  return <header>{auth.user?.displayName}</header>;
+}
+
+function renderProfile(withSessionHeader = false) {
   return render(
     <ThemeProvider>
       <Toaster />
       <AuthProvider>
+        {withSessionHeader ? <SessionHeader /> : null}
         <ProfileScreen />
       </AuthProvider>
     </ThemeProvider>,
@@ -193,18 +200,27 @@ describe("profile", () => {
   it("shows the signed-in profile and keeps email read-only", async () => {
     await openProfile();
 
+    expect(screen.getByText("Manage your personal information and account security.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Personal information" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Security" })).toBeTruthy();
     expect(screen.getAllByText("Ada").length).toBeGreaterThan(0);
-    expect(screen.getByText("ada@example.com")).toBeTruthy();
     expect(screen.getByText("Member")).toBeTruthy();
     expect(screen.queryByRole("banner")).toBeNull();
     expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
     expect(screen.queryByText("Administration")).toBeNull();
-    expect(screen.getByText("Email verified")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Back to dashboard" })).toBeNull();
+    expect(screen.getByText("Verified")).toBeTruthy();
     expect(screen.getByText("AD")).toBeTruthy();
-    expect(screen.getByText("Email cannot be changed.")).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: "Email" })).toBeNull();
-    expect(document.querySelector('input[type="email"]')).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to dashboard" }).getAttribute("href")).toBe("/dashboard");
+    const email = screen.getByLabelText("Email address") as HTMLInputElement;
+    expect(email.readOnly).toBe(true);
+    expect(email.disabled).toBe(false);
+    expect(email.value).toBe("ada@example.com");
+    expect(email.type).not.toBe("email");
+    expect(screen.getByText("Email address cannot be changed.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Update password" })).toBeTruthy();
+    expect(
+      screen.getByText("For security reasons, you will need to sign in again after changing your password."),
+    ).toBeTruthy();
     expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
     const text = document.body.textContent ?? "";
     expect(text).not.toContain(user.id);
@@ -220,14 +236,16 @@ describe("profile", () => {
     handler.me = { ...user, emailVerified: false };
     await openProfile();
 
-    expect(screen.getByText(/Email not verified/)).toBeTruthy();
+    expect(screen.getByText("Unverified")).toBeTruthy();
+    expect(screen.queryByText(/Email not verified/)).toBeNull();
     expect(screen.getByRole("link", { name: "Resend verification email" }).getAttribute("href")).toBe(
       "/resend-verification",
     );
   });
 
   it("saves a trimmed display name and updates the signed-in account", async () => {
-    await openProfile();
+    renderProfile(true);
+    expect(await screen.findByRole("heading", { name: "Profile" })).toBeTruthy();
     let release: (response: Response) => void = () => {};
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = urlOf(input);
@@ -259,6 +277,7 @@ describe("profile", () => {
     release(jsonResponse(200, {}));
     expect(await screen.findByText("Display name saved.")).toBeTruthy();
     expect(screen.getAllByText("Ada Lovelace").length).toBeGreaterThan(0);
+    expect(within(screen.getByRole("banner")).getByText("Ada Lovelace")).toBeTruthy();
     expect((screen.getByLabelText("Display name") as HTMLInputElement).value).toBe("Ada Lovelace");
     expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
     expect(count("/api/auth/refresh")).toBe(1);
@@ -276,13 +295,37 @@ describe("profile", () => {
     expect(count("/api/users/me")).toBe(before);
 
     typeName("   ");
+    expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.submit(screen.getByRole("form", { name: "Edit profile" }));
     expect(await screen.findByText("Display name must be 1–60 characters.")).toBeTruthy();
 
     typeName("a".repeat(61));
+    expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.submit(screen.getByRole("form", { name: "Edit profile" }));
     expect(screen.getAllByText("Display name must be 1–60 characters.").length).toBeGreaterThan(0);
     expect(count("/api/users/me")).toBe(before);
+  });
+
+  it("shows a profile update failure without the server payload", async () => {
+    handler.patchStatus = 500;
+    await openProfile();
+    typeName("Ada Lovelace");
+    fireEvent.submit(screen.getByRole("form", { name: "Edit profile" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Something went wrong. Try again.");
+    expect(document.body.textContent).not.toContain("Prisma");
+    expect(document.body.textContent).not.toContain("displayName is invalid");
+    expect(getAccessToken()).toBe("memory-access-token");
+    expect(screen.getByText("Ada")).toBeTruthy();
+  });
+
+  it("shows an administrator role without the technical name", async () => {
+    handler.me = { ...user, globalRole: "SUPER_ADMIN" };
+    await openProfile();
+
+    expect(screen.getByText("Administrator")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("SUPER_ADMIN");
   });
 
   it("cancels a display name edit without a request", async () => {

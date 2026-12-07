@@ -68,10 +68,9 @@ export function ChangePasswordForm({ user }: { user: AuthAccount }) {
   }
 
   return (
-    <form aria-label="Change password" noValidate onSubmit={(event) => void onSubmit(event)}>
-      <h3 className="font-display text-xl font-bold tracking-tight">Change password</h3>
-      <p className="mt-2 text-sm text-muted">Use 12–128 characters. The new password must be different from the current one.</p>
-      <div className="mt-5 space-y-4">
+    <form aria-label="Change password" className="min-w-0" noValidate onSubmit={(event) => void onSubmit(event)}>
+      <p className="max-w-xl text-sm text-muted">Use 12–128 characters. The new password must be different from the current one.</p>
+      <div className="mt-4 max-w-xl min-w-0 space-y-4">
         {formError ? (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             <p>{formError}</p>
@@ -126,7 +125,7 @@ export function ChangePasswordForm({ user }: { user: AuthAccount }) {
         />
         <Button type="submit" className="w-full sm:w-auto" disabled={pending} aria-busy={pending || undefined}>
           {pending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
-          {pending ? "Changing password…" : "Change password"}
+          {pending ? "Updating password…" : "Update password"}
         </Button>
       </div>
     </form>

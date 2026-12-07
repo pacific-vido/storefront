@@ -326,8 +326,9 @@ describe("user management", () => {
     fireEvent.change(screen.getByLabelText("Search users"), { target: { value: "  one  " } });
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(calls.some((call) => call.url.includes("search=one"))).toBe(false);
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    expect(calls.some((call) => call.url.includes("search=one") && call.url.includes("page=1"))).toBe(true);
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes("search=one") && call.url.includes("page=1"))).toBe(true);
+    });
 
     controls.hangSearch = null;
     fireEvent.change(screen.getByLabelText("Search users"), { target: { value: "person1" } });

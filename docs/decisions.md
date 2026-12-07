@@ -26,7 +26,7 @@ In-memory демо-репозиторий, фикстуры и экраны, к�
 
 ## Сессия аккаунта
 
-Регистрация, вход и выход ходят в Nest API. Access JWT живёт только в памяти вкладки (`src/shared/api/access-token.ts`). `localStorage`, `sessionStorage` и `BroadcastChannel` для токена не используются. Refresh-cookie ставит backend: HttpOnly, SameSite=Lax, Path=/api/auth. JavaScript её не читает и не удаляет.
+Регистрация, вход и выход ходят в Nest API. Access JWT живёт только в памяти вкладки (`src/shared/api/access-token.ts`). `localStorage`, `sessionStorage` и `BroadcastChannel` для токена не используются. Refresh-cookie ставит backend: HttpOnly, Path=/api/auth. JavaScript её не читает и не удаляет. Локально это SameSite=Lax без Secure. В production — Secure, SameSite=None и Partitioned.
 
 Если при загрузке токена в памяти нет, выполняется один `POST /api/auth/refresh`, затем `GET /api/auth/me`. Параллельные вызовы в одной вкладке ждут один и тот же Promise. Между вкладками тот же refresh занимает Web Locks API, имя `pacificvido-auth-refresh`. Если `navigator.locks` нет, остаётся только защита внутри вкладки: две вкладки могут отправить один refresh одновременно, и API отзовёт всё семейство. Для браузеров без Web Locks это не считается закрытым. Сериализация через lock покрыта unit-тестом координатора, не прогоном в нескольких окнах.
 
@@ -34,7 +34,7 @@ In-memory демо-репозиторий, фикстуры и экраны, к�
 
 Локально storefront слушает http://localhost:3001, API — http://localhost:3000. `NEXT_PUBLIC_API_URL` — origin API. Backend `FRONTEND_URL` для этого браузера должен быть `http://localhost:3001`. Текущий локальный backend `.env` указывает production origin Railway; пока он такой, браузер с localhost не пройдёт CORS и Origin на refresh/logout. Переменные Railway не менялись.
 
-Если сайт и API окажутся на разных sites, SameSite=Lax не отправит refresh-cookie на `fetch`. Хосты `*.up.railway.app` — разные sites, потому что `railway.app` в public suffix list. Нужна согласованная схема: один site, HTTPS и прежняя точная проверка Origin. SameSite и CORS этим заданием не менялись. При переходе на SameSite=None понадобится отдельная CSRF-защита; сейчас её роль выполняет Origin.
+Хосты `*.up.railway.app` — разные sites, потому что `railway.app` в public suffix list. SameSite=Lax на такой `fetch` не уходит, и после перезагрузки вкладка не может восстановить сессию: access JWT уже стёрт. Поэтому production-cookie — SameSite=None, Secure и Partitioned: браузер сохраняет её в разделе верхнего сайта и отправляет на `POST /api/auth/refresh` после перезагрузки. CSRF по-прежнему закрывает точная проверка Origin на refresh и logout. CORS не менялся. Локальные `localhost:3001` и `localhost:3000` остаются одним site, там Lax достаточен.
 
 `/` перенаправляет на `/dashboard`. Отдельной демо-сессии нет. Настоящая сессия — `/login`, `/register`, `/dashboard`, `/profile`. Редирект на клиенте не заменяет `JwtAuthGuard`.
 
@@ -85,6 +85,16 @@ In-memory демо-репозиторий, фикстуры и экраны, к�
 Сетка карточек смотрит на ширину контента (`@container`), а не только на окно: одна колонка, две от 40rem, три от 52rem, четыре от 80rem. Скрытый sidebar поэтому может добавить колонку, не меняя ширину окна.
 
 Создание после успеха открывает `/rooms/:roomId`. Короткое уведомление между этими экранами живёт в памяти вкладки. Экран, который открылся после создания, удаления или выхода из комнаты, показывает его. Смена аккаунта, потеря доступа и следующая операция его заменяют или сбрасывают. В `localStorage` оно не пишется.
+
+## Dashboard
+
+`/dashboard` остаётся в том же `AppShell`. Строка Welcome back берёт `displayName` из текущей сессии. Отдельного username в ответе аккаунта нет. Email на этом экране не показывается.
+
+Списки читаются двумя независимыми `GET /api/rooms`: `scope=owned` и `scope=shared`, оба с `page=1` и `limit=4`. Отдельного endpoint, кэша и счётчиков у Dashboard нет. Карточка — существующий `RoomCard`: название, непустое описание, подпись Private room, роль из `myRole` и дата `updatedAt`. Полей, которых нет в `Room`, экран не рисует.
+
+`View all` и `View all rooms` ведут на `/rooms`. Список комнат хранит `scope` в своём состоянии и не читает его из адреса, поэтому ссылка фильтр не передаёт. Создание открывает существующий `CreateRoomDialog` и после успеха переходит на `/rooms/:roomId`.
+
+Пустой список своих комнат — панель «No rooms yet.» с кнопкой создания. Пустой shared — строка «No shared rooms yet.», без большой пустой панели. Ошибка одного списка не скрывает второй. Смена аккаунта сбрасывает оба списка до ответа нового запроса.
 
 ## Участники и приглашения
 

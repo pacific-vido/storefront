@@ -78,6 +78,12 @@ describe("shell routes", () => {
         return jsonResponse(200, { accessToken: "memory-access-token", tokenType: "Bearer", expiresIn: 900 });
       }
       if (url.endsWith("/api/auth/me")) return jsonResponse(200, { ...user, globalRole: role });
+      if (url.includes("/api/rooms")) {
+        return jsonResponse(200, {
+          items: [],
+          pagination: { page: 1, limit: 4, total: 0, totalPages: 0 },
+        });
+      }
       return jsonResponse(500, { message: "unexpected" });
     });
   });
@@ -122,7 +128,8 @@ describe("shell routes", () => {
       </ThemeProvider>,
     );
 
-    expect(await screen.findByRole("heading", { name: "Hello, Ada" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByText("Welcome back, Ada")).toBeTruthy();
     expect(screen.getAllByRole("banner")).toHaveLength(1);
     expect(screen.getAllByRole("complementary")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Log out" })).toHaveLength(1);
@@ -147,7 +154,8 @@ describe("shell routes", () => {
       </ThemeProvider>,
     );
 
-    expect(await screen.findByRole("heading", { name: "Hello, Ada" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByText("Welcome back, Ada")).toBeTruthy();
     expect(screen.getByText("Administration")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Users" }).getAttribute("href")).toBe("/admin/users");
     expect(screen.getAllByRole("banner")).toHaveLength(1);

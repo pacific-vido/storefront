@@ -11,18 +11,22 @@ export function RoomCard({
   onOpen,
   onEdit,
   onDelete,
+  privacyLabel = "Private",
 }: {
   room: Room;
-  onOpen: (room: Room) => void;
-  onEdit: (room: Room) => void;
-  onDelete: (room: Room) => void;
+  onOpen?: (room: Room) => void;
+  onEdit?: (room: Room) => void;
+  onDelete?: (room: Room) => void;
+  privacyLabel?: string;
 }) {
   const actions = roomActionsFor(room.myRole);
+  const showMenu = Boolean(onEdit && onDelete && actions.canEdit);
 
   return (
     <article
-      className="relative flex h-full min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-4 shadow-sm"
+      className={`relative flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm${onOpen ? " cursor-pointer" : ""}`}
       onClick={(event) => {
+        if (!onOpen) return;
         const target = event.target;
         if (!(target instanceof Element) || target.closest("a, button")) return;
         onOpen(room);
@@ -49,14 +53,14 @@ export function RoomCard({
             <p className="mt-1 line-clamp-3 break-words text-sm text-muted">{room.description}</p>
           ) : null}
         </div>
-        {actions.canEdit ? (
+        {showMenu && onEdit && onDelete ? (
           <div
             className="relative z-10 shrink-0"
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => event.stopPropagation()}
           >
             <DropdownMenu label={`Actions for ${room.title}`}>
-              <DropdownMenuItem onSelect={() => onOpen(room)}>Open room</DropdownMenuItem>
+              {onOpen ? <DropdownMenuItem onSelect={() => onOpen(room)}>Open room</DropdownMenuItem> : null}
               <DropdownMenuItem onSelect={() => onEdit(room)}>Edit room</DropdownMenuItem>
               {actions.canDelete ? (
                 <DropdownMenuItem destructive onSelect={() => onDelete(room)}>
@@ -70,7 +74,7 @@ export function RoomCard({
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Badge>
           <Lock aria-hidden="true" className="mr-1 size-3" />
-          Private
+          {privacyLabel}
         </Badge>
         <Badge tone={room.myRole === "OWNER" ? "brand" : "neutral"}>{ROOM_ROLE_LABEL[room.myRole]}</Badge>
       </div>
