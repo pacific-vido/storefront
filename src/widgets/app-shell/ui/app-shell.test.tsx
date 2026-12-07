@@ -150,6 +150,7 @@ describe("app shell", () => {
 
     const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
     expect(within(sidebar).getByRole("link", { name: "Dashboard" }).getAttribute("href")).toBe("/dashboard");
+    expect(within(sidebar).getByRole("link", { name: "Rooms" }).getAttribute("href")).toBe("/rooms");
     expect(within(sidebar).getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("/profile");
     expect(within(sidebar).queryByText("Administration")).toBeNull();
     expect(within(sidebar).queryByRole("link", { name: "Users" })).toBeNull();
@@ -161,6 +162,7 @@ describe("app shell", () => {
     installFetch();
     renderShell();
     expect(await screen.findByRole("link", { name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Rooms" }).getAttribute("href")).toBe("/rooms");
     expect(screen.queryByText("Administration")).toBeNull();
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
     expect(calls.some((url) => url.includes("/api/admin/"))).toBe(false);
@@ -172,6 +174,7 @@ describe("app shell", () => {
     renderShell();
     const users = await screen.findByRole("link", { name: "Users" });
     expect(users.getAttribute("href")).toBe("/admin/users");
+    expect(screen.getByRole("link", { name: "Rooms" }).getAttribute("href")).toBe("/rooms");
     expect(screen.getByText("Administration")).toBeTruthy();
     expect(within(screen.getByRole("banner")).queryByText("Administration")).toBeNull();
     expect(calls.some((url) => url.includes("/api/admin/"))).toBe(false);
@@ -212,16 +215,20 @@ describe("app shell", () => {
     const sidebar = await screen.findByRole("complementary", { name: "Sidebar" });
     expect(sidebar.getAttribute("data-collapsed")).toBe("false");
     expect(sidebar.className).toContain("w-64");
-    expect(sidebar.className).toContain("hidden");
-    expect(sidebar.className).toContain("lg:flex");
-    expect(screen.getByRole("button", { name: "Open menu" }).className).toContain("lg:hidden");
-    expect(screen.getByRole("button", { name: "Collapse sidebar" }).className).toContain("lg:inline-flex");
+    expect(sidebar.parentElement?.className).toContain("hidden");
+    expect(sidebar.parentElement?.className).toContain("md:flex");
+    expect(screen.getByRole("button", { name: "Open menu" }).className).toContain("md:hidden");
+    const hideSidebar = within(screen.getByRole("banner")).getByRole("button", { name: "Hide sidebar" });
+    expect(hideSidebar.className).toContain("md:inline-flex");
+    expect(hideSidebar.compareDocumentPosition(within(screen.getByRole("banner")).getByRole("link", { name: "Pacificvido" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.getElementById("content")?.className).toContain("min-w-0");
 
-    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide sidebar" }));
     expect(sidebar.getAttribute("data-collapsed")).toBe("true");
-    expect(sidebar.className).toContain("w-[4.5rem]");
-    expect(screen.getByRole("link", { name: "Dashboard" }).getAttribute("title")).toBe("Dashboard");
+    expect(sidebar.className).toContain("w-0");
+    expect(sidebar.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Rooms" })).toBeNull();
     expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
     expect(localStorage.getItem("accessToken")).toBeNull();
     for (const key of Object.keys(localStorage)) {
@@ -232,9 +239,10 @@ describe("app shell", () => {
       expect(value).not.toContain("USER");
     }
 
-    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show sidebar" }));
     expect(sidebar.getAttribute("data-collapsed")).toBe("false");
     expect(screen.getByRole("link", { name: "Dashboard" }).getAttribute("title")).toBeNull();
+    expect(screen.getByRole("link", { name: "Rooms" }).getAttribute("title")).toBeNull();
     expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
   });
 
@@ -242,8 +250,11 @@ describe("app shell", () => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
     installFetch();
     renderShell();
-    const sidebar = await screen.findByRole("complementary", { name: "Sidebar" });
-    expect(sidebar.getAttribute("data-collapsed")).toBe("true");
+    await screen.findByRole("button", { name: "Show sidebar" });
+    const sidebar = document.getElementById("workspace-sidebar");
+    expect(sidebar?.getAttribute("data-collapsed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Show sidebar" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
   });
 
   it("opens the mobile menu and closes it from a link, the close button, and Escape", async () => {
@@ -255,6 +266,7 @@ describe("app shell", () => {
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("ada@example.com")).toBeTruthy();
     expect(within(dialog).getByRole("navigation", { name: "Main" })).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Rooms" }).getAttribute("href")).toBe("/rooms");
     expect(document.querySelectorAll("header")).toHaveLength(1);
 
     fireEvent.click(within(dialog).getByRole("link", { name: "Profile" }));
@@ -267,6 +279,17 @@ describe("app shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps Rooms active inside a room without activating the other items", async () => {
+    navigation.pathname = "/rooms/6d5f6c1a-1c2b-4d3e-8f90-123456789abc";
+    installFetch();
+    renderShell();
+    const rooms = await screen.findByRole("link", { name: "Rooms" });
+    expect(rooms.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Dashboard" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: "Profile" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
   });
 
   it("signs out only when the server confirms it", async () => {

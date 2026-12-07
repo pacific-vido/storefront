@@ -31,6 +31,8 @@ export function AdminUsersTable({
   const { page, limit, total, totalPages } = list.pagination;
   const start = (page - 1) * limit + 1;
   const end = start + list.items.length - 1;
+  const showPageSize = total > USER_PAGE_SIZES[0];
+  const showPager = totalPages > 1;
 
   return (
     <div className="mt-4" aria-busy={busy || undefined}>
@@ -103,34 +105,38 @@ export function AdminUsersTable({
         <p className="text-sm text-muted">
           Showing {start}–{end} of {total}
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Rows per page" className="flex items-center gap-1">
-            {USER_PAGE_SIZES.map((size) => (
-              <Button
-                key={size}
-                type="button"
-                variant={limit === size ? "default" : "secondary"}
-                aria-pressed={limit === size}
-                onClick={() => onLimit(size)}
-              >
-                {size}
-              </Button>
-            ))}
+        {showPageSize || showPager ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {showPageSize ? (
+              <div role="group" aria-label="Rows per page" className="flex items-center gap-1">
+                {USER_PAGE_SIZES.map((size) => (
+                  <Button
+                    key={size}
+                    type="button"
+                    variant={limit === size ? "default" : "secondary"}
+                    aria-pressed={limit === size}
+                    onClick={() => onLimit(size)}
+                  >
+                    {size}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+            {showPager ? (
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+                  Previous
+                </Button>
+                <p className="text-sm text-muted">
+                  Page {page} of {totalPages}
+                </p>
+                <Button type="button" variant="secondary" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
+                  Next
+                </Button>
+              </div>
+            ) : null}
           </div>
-          {totalPages > 0 ? (
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-                Previous
-              </Button>
-              <p className="text-sm text-muted">
-                Page {page} of {totalPages}
-              </p>
-              <Button type="button" variant="secondary" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
-                Next
-              </Button>
-            </div>
-          ) : null}
-        </div>
+        ) : null}
       </div>
     </div>
   );

@@ -106,7 +106,7 @@ describe("shell routes", () => {
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hide sidebar" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
     expect(screen.getAllByRole("banner")).toHaveLength(1);
   });

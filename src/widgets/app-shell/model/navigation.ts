@@ -1,4 +1,4 @@
-import { LayoutDashboard, UserRound, Users, type LucideIcon } from "lucide-react";
+import { FolderLock, LayoutDashboard, UserRound, Users, type LucideIcon } from "lucide-react";
 import type { GlobalRoleName } from "@/entities/user";
 
 export interface NavItem {
@@ -20,7 +20,10 @@ export const workspaceNavigation: readonly NavSection[] = [
   {
     id: "workspace",
     label: "Workspace",
-    items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/rooms", label: "Rooms", icon: FolderLock },
+    ],
   },
   {
     id: "account",

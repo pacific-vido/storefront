@@ -274,4 +274,20 @@ describe("api client", () => {
       serverMessage: "User was not found",
     });
   });
+
+  it("returns an empty 204 without calling response.json", async () => {
+    setAccessToken(token);
+    const json = vi.spyOn(Response.prototype, "json");
+    vi.stubGlobal("fetch", (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.method).toBe("DELETE");
+      expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${token}`);
+      return new Response(null, { status: 204 });
+    });
+
+    await expect(apiRequest("/api/rooms/6d5f6c1a-1c2b-4d3e-8f90-123456789abc", { method: "DELETE" })).resolves.toEqual({
+      status: 204,
+      body: null,
+    });
+    expect(json).not.toHaveBeenCalled();
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu } from "lucide-react";
 import type { AuthAccount } from "@/entities/user";
 import { LogoutButton } from "@/features/auth";
 import { Button, Logo, SiteHeader } from "@/shared/ui";
@@ -26,7 +26,7 @@ export function AppHeader({
             type="button"
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className="md:hidden"
             aria-label="Open menu"
             aria-expanded={mobileOpen}
             aria-controls="workspace-mobile-nav"
@@ -38,16 +38,16 @@ export function AppHeader({
             type="button"
             variant="ghost"
             size="icon"
-            className="hidden lg:inline-flex"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden md:inline-flex"
+            aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
             aria-expanded={!collapsed}
             aria-controls="workspace-sidebar"
             onClick={onToggleCollapsed}
           >
             {collapsed ? (
-              <PanelLeftOpen aria-hidden="true" className="size-5" />
+              <ChevronRight aria-hidden="true" className="size-5" />
             ) : (
-              <PanelLeftClose aria-hidden="true" className="size-5" />
+              <ChevronLeft aria-hidden="true" className="size-5" />
             )}
           </Button>
           <Logo href="/dashboard" />

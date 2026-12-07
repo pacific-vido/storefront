@@ -11,6 +11,7 @@ export const API_PATHS = {
   changePassword: "/api/auth/change-password",
   updateProfile: "/api/users/me",
   adminUsers: "/api/admin/users",
+  rooms: "/api/rooms",
 } as const;
 
 /** Auth routes that must not carry a Bearer access token or trigger refresh. */

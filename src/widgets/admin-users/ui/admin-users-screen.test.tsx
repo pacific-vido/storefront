@@ -267,9 +267,12 @@ describe("user management", () => {
     expect(screen.getByRole("article", { name: "Active users" }).textContent).toContain("3");
     expect(screen.getByRole("article", { name: "Disabled users" }).textContent).toContain("1");
     expect(screen.getByText("Showing 1–2 of 2")).toBeTruthy();
-    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Rows per page" })).toBeNull();
     expect(document.body.textContent).not.toContain("secret-hash");
     expect(document.body.textContent).not.toContain("Page 1 of 0");
+    expect(document.body.textContent).not.toContain("Page 1 of 1");
     const stats = calls.filter((call) => call.url.includes("limit=1"));
     expect(stats.some((call) => call.url.includes("status=active"))).toBe(true);
     expect(stats.some((call) => call.url.includes("status=disabled"))).toBe(true);
@@ -373,6 +376,8 @@ describe("user management", () => {
     expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "50", pressed: false }));
     await waitFor(() => expect(calls.some((call) => call.url.includes("limit=50") && call.url.includes("page=1"))).toBe(true));
+    expect(await screen.findByRole("group", { name: "Rows per page" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 
   it("shows user details from the server and copies the id", async () => {
@@ -537,7 +542,7 @@ describe("user management", () => {
     controls.listStatus = 403;
     controls.role = "USER";
     const meBefore = calls.filter((call) => call.url.includes("/api/auth/me")).length;
-    fireEvent.click(screen.getByRole("button", { name: "20" }));
+    await choose("Role", "User");
     expect(await screen.findByRole("heading", { name: "Access denied" })).toBeTruthy();
     expect(screen.queryByText("Grace Hopper")).toBeNull();
     expect(screen.queryByText("Administration")).toBeNull();

@@ -40,6 +40,24 @@ describe("workspace navigation", () => {
     ]);
   });
 
+  it("shows Rooms to every signed-in role and keeps the item active inside a room", () => {
+    for (const role of ["USER", "MODERATOR", "SUPER_ADMIN"] as const) {
+      const workspace = visibleNavigation(role).find((section) => section.id === "workspace");
+      expect(workspace?.role).toBeUndefined();
+      expect(workspace?.items.map((item) => ({ href: item.href, label: item.label }))).toEqual([
+        { href: "/dashboard", label: "Dashboard" },
+        { href: "/rooms", label: "Rooms" },
+      ]);
+    }
+    expect(visibleNavigation("SUPER_ADMIN").find((section) => section.id === "administration")?.role).toBe("SUPER_ADMIN");
+    expect(isNavItemActive("/rooms", "/rooms")).toBe(true);
+    expect(isNavItemActive("/rooms/6d5f6c1a-1c2b-4d3e-8f90-123456789abc", "/rooms")).toBe(true);
+    expect(isNavItemActive("/rooms", "/dashboard")).toBe(false);
+    expect(isNavItemActive("/dashboard", "/rooms")).toBe(false);
+    expect(isNavItemActive("/profile", "/rooms")).toBe(false);
+    expect(isNavItemActive("/admin/users", "/rooms")).toBe(false);
+  });
+
   it("marks the current route and the admin index", () => {
     expect(isNavItemActive("/dashboard", "/dashboard")).toBe(true);
     expect(isNavItemActive("/dashboard/extra", "/dashboard")).toBe(true);
