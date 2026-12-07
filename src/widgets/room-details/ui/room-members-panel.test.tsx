@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, refreshCurrentAccount, resetAuthSessionForTests } from "@/features/auth";
 import { clearRoomNotice, getRoomNotice } from "@/features/rooms";
 import { resetInvitationTokenForTests, resetRoomMemberApiForTests } from "@/features/room-members";
-import { ThemeProvider } from "@/shared/ui";
+import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { RoomDetailsScreen } from "./room-details-screen";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -109,6 +109,7 @@ describe("room members", () => {
     controls.leaveStatus = 204;
     controls.hangMembers = false;
     clearRoomNotice();
+    clearToasts();
     replace.mockReset();
     resetAuthSessionForTests();
     resetInvitationTokenForTests();
@@ -188,6 +189,7 @@ describe("room members", () => {
   function renderRoom() {
     return render(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <RoomDetailsScreen roomId={roomId} />
         </AuthProvider>
@@ -272,7 +274,9 @@ describe("room members", () => {
 
     fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Email"), { target: { value: "New@Example.com" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Send invitation" }));
-    expect(await screen.findByText("Invitation sent.")).toBeTruthy();
+    const notifications = await screen.findByRole("region", { name: "Notifications" });
+    expect(within(notifications).getByText("Invitation sent.")).toBeTruthy();
+    expect(screen.getAllByText("Invitation sent.")).toHaveLength(1);
     expect(screen.getByText("new@example.com")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("created-token-should-not-render")).toBeNull();

@@ -18,3 +18,5 @@ export { TextField } from "./text-field";
 export { Textarea } from "./textarea";
 export { ThemeProvider } from "./theme-provider";
 export { ThemeToggle } from "./theme-toggle";
+export { Toaster, clearToasts, dismissToast, hideToast, notify, showToast } from "./toast";
+export type { ToastHandle } from "./toast";

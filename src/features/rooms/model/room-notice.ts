@@ -1,6 +1,9 @@
+import { hideToast, showToast, type ToastHandle } from "@/shared/ui";
+
 type RoomNoticeListener = () => void;
 
 let pendingNotice: string | null = null;
+const roomToast: ToastHandle = { id: null };
 const listeners = new Set<RoomNoticeListener>();
 
 function emitRoomNotice(): void {
@@ -9,10 +12,12 @@ function emitRoomNotice(): void {
 
 export function queueRoomNotice(message: string): void {
   pendingNotice = message;
+  showToast(roomToast, message);
   emitRoomNotice();
 }
 
 export function clearRoomNotice(): void {
+  hideToast(roomToast);
   if (pendingNotice === null) return;
   pendingNotice = null;
   emitRoomNotice();

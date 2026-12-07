@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, resetAuthSessionForTests } from "@/features/auth";
 import { clearRoomNotice, getRoomNotice } from "@/features/rooms";
 import { resetInvitationTokenForTests, resetRoomMemberApiForTests } from "@/features/room-members";
-import { ThemeProvider } from "@/shared/ui";
+import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { AcceptInvitationScreen } from "./accept-invitation-screen";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -54,6 +54,7 @@ describe("accept invitation", () => {
     refreshStatus = 200;
     acceptStatus = 200;
     clearRoomNotice();
+    clearToasts();
     replace.mockReset();
     resetAuthSessionForTests();
     resetInvitationTokenForTests();
@@ -94,6 +95,7 @@ describe("accept invitation", () => {
   function renderScreen() {
     return render(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <AcceptInvitationScreen />
         </AuthProvider>

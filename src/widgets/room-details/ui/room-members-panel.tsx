@@ -26,7 +26,7 @@ import {
   memberErrorMessage,
 } from "@/features/room-members";
 import { ApiError } from "@/shared";
-import { Badge, Button, DropdownMenu, DropdownMenuItem, Skeleton, StatusPanel } from "@/shared/ui";
+import { Badge, Button, DropdownMenu, DropdownMenuItem, Skeleton, StatusPanel, hideToast, showToast, type ToastHandle } from "@/shared/ui";
 
 export interface MemberSummary {
   status: "loading" | "ready" | "error";
@@ -72,8 +72,8 @@ export function RoomMembersPanel({
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [invitationError, setInvitationError] = useState<string | null>(null);
-  const [banner, setBanner] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
+  const errorToast = useRef<ToastHandle>({ id: null });
   const [reload, setReload] = useState(0);
   const seq = useRef(0);
   const summaryRef = useRef(onSummary);
@@ -163,7 +163,7 @@ export function RoomMembersPanel({
     summaryRef.current({ status: "loading", count: null });
     setPhase("loading");
     setLoadError(null);
-    setBanner(null);
+    hideToast(errorToast.current);
     setDialog(null);
     setReload((value) => value + 1);
   }
@@ -171,7 +171,7 @@ export function RoomMembersPanel({
   function replaceMember(next: RoomMember) {
     setMembers((current) => orderRoomMembers((current ?? []).map((item) => (item.userId === next.userId ? next : item))));
     setDialog(null);
-    setBanner(null);
+    hideToast(errorToast.current);
     onNotice("Role updated.");
   }
 
@@ -197,11 +197,6 @@ export function RoomMembersPanel({
           ) : null}
         </div>
       </div>
-      {banner ? (
-        <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {banner}
-        </p>
-      ) : null}
       {phase === "loading" ? (
         <div role="status" aria-label="Loading members" className="mt-4 space-y-3">
           <p className="text-sm text-muted">Loading members…</p>
@@ -319,7 +314,7 @@ export function RoomMembersPanel({
             setInvitations((current) => orderRoomInvitations([invitation, ...(current ?? []).filter((item) => item.id !== invitation.id)]));
             setInvitationError(null);
             setDialog(null);
-            setBanner(null);
+            hideToast(errorToast.current);
             onNotice("Invitation sent.");
           }}
           onForbidden={forbid}
@@ -339,7 +334,7 @@ export function RoomMembersPanel({
           onUnauthorized={onUnauthorized}
           onMissing={() => {
             forgetMember(dialog.member.userId);
-            setBanner("This member is no longer in the room.");
+            showToast(errorToast.current, "This member is no longer in the room.", "alert");
           }}
         />
       ) : null}
@@ -350,7 +345,7 @@ export function RoomMembersPanel({
           onClose={() => setDialog(null)}
           onRemoved={() => {
             forgetMember(dialog.member.userId);
-            setBanner(null);
+            hideToast(errorToast.current);
             onNotice("Member removed.");
           }}
           onForbidden={forbid}
@@ -358,7 +353,7 @@ export function RoomMembersPanel({
           onUnauthorized={onUnauthorized}
           onMissing={() => {
             forgetMember(dialog.member.userId);
-            setBanner("This member is no longer in the room.");
+            showToast(errorToast.current, "This member is no longer in the room.", "alert");
           }}
         />
       ) : null}
@@ -370,7 +365,7 @@ export function RoomMembersPanel({
           onRevoked={() => {
             setInvitations((current) => (current ?? []).filter((item) => item.id !== dialog.invitation.id));
             setDialog(null);
-            setBanner(null);
+            hideToast(errorToast.current);
             onNotice("Invitation revoked.");
           }}
           onForbidden={forbid}
@@ -379,7 +374,7 @@ export function RoomMembersPanel({
           onMissing={() => {
             setInvitations((current) => (current ?? []).filter((item) => item.id !== dialog.invitation.id));
             setDialog(null);
-            setBanner("This invitation is no longer active.");
+            showToast(errorToast.current, "This invitation is no longer active.", "alert");
           }}
         />
       ) : null}

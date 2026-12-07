@@ -17,7 +17,7 @@ import {
 } from "@/features/admin-users";
 import { endLocalSession, getAuthSnapshot, refreshCurrentAccount, useAuth } from "@/features/auth";
 import { ApiError } from "@/shared";
-import { Button, Skeleton, StatusPanel } from "@/shared/ui";
+import { Button, Skeleton, StatusPanel, notify } from "@/shared/ui";
 import { AdminUsersFilters } from "./admin-users-filters";
 import { AdminUsersStats, loadingCounts, type CountState } from "./admin-users-stats";
 import { AdminUsersTable } from "./admin-users-table";
@@ -50,7 +50,6 @@ export function AdminUsersScreen() {
   const [list, setList] = useState<AdminUserList | null>(null);
   const [tableError, setTableError] = useState<string | null>(null);
   const [stats, setStats] = useState(loadingCounts);
-  const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
   const searchRef = useRef("");
   const listSeq = useRef(0);
@@ -179,13 +178,12 @@ export function AdminUsersScreen() {
   function resetFilters() {
     searchRef.current = "";
     setSearchInput("");
-    setNotice(null);
     changeQuery({ page: 1, search: "", role: "", status: "", emailVerified: "" });
   }
 
   function onRoleUpdated(updated: AdminUser) {
     setDialog(null);
-    setNotice("Role updated.");
+    notify("Role updated.");
     if (updated.id === currentUserId && updated.globalRole !== "SUPER_ADMIN") {
       void refreshCurrentAccount();
       return;
@@ -200,7 +198,7 @@ export function AdminUsersScreen() {
       return;
     }
     setDialog(null);
-    setNotice(updated.disabledAt ? "Account disabled." : "Account enabled.");
+    notify(updated.disabledAt ? "Account disabled." : "Account enabled.");
     beginListLoad();
     reloadStats();
   }
@@ -211,13 +209,6 @@ export function AdminUsersScreen() {
     <section>
       <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">User management</h1>
       <p className="mt-2 text-sm text-muted">Manage platform users, roles and account access.</p>
-      <div aria-live="polite">
-        {notice ? (
-          <p role="status" className="mt-4 rounded-xl border border-border bg-card px-3 py-2 text-sm">
-            {notice}
-          </p>
-        ) : null}
-      </div>
       <AdminUsersStats total={stats.total} active={stats.active} disabled={stats.disabled} onRetry={reloadStats} />
       <AdminUsersFilters
         searchInput={searchInput}

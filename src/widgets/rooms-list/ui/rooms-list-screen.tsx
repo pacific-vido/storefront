@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RoomCard, type Room, type RoomScope } from "@/entities/room";
 import { endLocalSession, getAuthSnapshot, useAuth } from "@/features/auth";
@@ -13,18 +13,15 @@ import {
   ROOM_SEARCH_DEBOUNCE_MS,
   ROOM_SEARCH_MAX_LENGTH,
   clearRoomNotice,
-  getRoomNotice,
-  getServerRoomNotice,
   listRooms,
   pageWithinRange,
   queueRoomNotice,
   roomErrorMessage,
-  subscribeRoomNotice,
   toListRoomsQuery,
   type RoomsListQuery,
 } from "@/features/rooms";
 import { ApiError } from "@/shared";
-import { Button, Skeleton, StatusPanel } from "@/shared/ui";
+import { Button, Skeleton, StatusPanel, clearToasts, hideToast, showToast, type ToastHandle } from "@/shared/ui";
 import { RoomsListFilters } from "./rooms-list-filters";
 
 const initialQuery: RoomsListQuery = {
@@ -51,9 +48,8 @@ export function RoomsListScreen() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [list, setList] = useState<Awaited<ReturnType<typeof listRooms>> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
-  const notice = useSyncExternalStore(subscribeRoomNotice, getRoomNotice, getServerRoomNotice);
+  const actionToast = useRef<ToastHandle>({ id: null });
   const searchRef = useRef("");
   const listSeq = useRef(0);
   const noticeUser = useRef<string | null>(null);
@@ -67,7 +63,6 @@ export function RoomsListScreen() {
     setList(null);
     setPhase("loading");
     setLoadError(null);
-    setActionError(null);
     setDialog(null);
   }
 
@@ -79,6 +74,7 @@ export function RoomsListScreen() {
   useEffect(() => {
     if (noticeUser.current && noticeUser.current !== userId) {
       clearRoomNotice();
+      clearToasts();
       searchRef.current = "";
     }
     noticeUser.current = userId;
@@ -89,7 +85,7 @@ export function RoomsListScreen() {
       const next = searchInput.trim().slice(0, ROOM_SEARCH_MAX_LENGTH);
       if (searchRef.current === next) return;
       searchRef.current = next;
-      setActionError(null);
+      hideToast(actionToast.current);
       setLoadError(null);
       setList(null);
       setPhase("loading");
@@ -144,7 +140,7 @@ export function RoomsListScreen() {
   }
 
   function changeScope(scope: RoomScope) {
-    setActionError(null);
+    hideToast(actionToast.current);
     setLoadError(null);
     setList(null);
     setPhase("loading");
@@ -173,29 +169,29 @@ export function RoomsListScreen() {
 
   function onRoomUpdated() {
     setDialog(null);
+    hideToast(actionToast.current);
     queueRoomNotice("Room updated.");
-    setActionError(null);
     beginLoad();
   }
 
   function onRoomDeleted() {
     setDialog(null);
+    hideToast(actionToast.current);
     queueRoomNotice("Room deleted.");
-    setActionError(null);
     beginLoad();
   }
 
   function onActionForbidden() {
     setDialog(null);
     clearRoomNotice();
-    setActionError("You do not have permission to perform this action.");
+    showToast(actionToast.current, "You do not have permission to perform this action.", "alert");
     beginLoad();
   }
 
   function onActionUnavailable() {
     setDialog(null);
     clearRoomNotice();
-    setActionError("Room not found or unavailable.");
+    showToast(actionToast.current, "Room not found or unavailable.", "alert");
     beginLoad();
   }
 
@@ -227,18 +223,6 @@ export function RoomsListScreen() {
         <Button type="button" className="w-full sm:w-auto" onClick={() => setDialog({ type: "create" })}>
           Create room
         </Button>
-      </div>
-      <div aria-live="polite">
-        {notice ? (
-          <p role="status" className="mt-4 rounded-xl border border-border bg-card px-3 py-2 text-sm">
-            {notice}
-          </p>
-        ) : null}
-        {actionError ? (
-          <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {actionError}
-          </p>
-        ) : null}
       </div>
       <RoomsListFilters
         searchInput={searchInput}

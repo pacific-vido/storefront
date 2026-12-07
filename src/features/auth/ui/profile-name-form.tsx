@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import type { AuthAccount } from "@/entities/user";
 import { ApiError } from "@/shared";
-import { Button } from "@/shared/ui";
+import { Button, notify } from "@/shared/ui";
 import { PROFILE_SAVED, messageForApiError } from "../model/messages";
 import { endLocalSession, updateProfile } from "../model/session-store";
 import { validateDisplayName } from "../model/validation";
@@ -17,7 +17,6 @@ export function ProfileNameForm({ user }: { user: AuthAccount }) {
   const [draft, setDraft] = useState(user.displayName);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const unchanged = draft.trim() === user.displayName;
 
@@ -25,7 +24,6 @@ export function ProfileNameForm({ user }: { user: AuthAccount }) {
     setDraft(user.displayName);
     setFieldError(null);
     setFormError(null);
-    setSaved(false);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -33,7 +31,6 @@ export function ProfileNameForm({ user }: { user: AuthAccount }) {
     if (pendingRef.current) return;
     const parsed = validateDisplayName(draft, user.displayName);
     if (!parsed.ok) {
-      setSaved(false);
       setFormError(null);
       setFieldError(parsed.error);
       if (parsed.error) nameRef.current?.focus();
@@ -44,11 +41,10 @@ export function ProfileNameForm({ user }: { user: AuthAccount }) {
     setPending(true);
     setFieldError(null);
     setFormError(null);
-    setSaved(false);
     try {
       const account = await updateProfile(parsed.displayName);
       setDraft(account.displayName);
-      setSaved(true);
+      notify(PROFILE_SAVED);
     } catch (error) {
       if (error instanceof ApiError && error.kind === "unauthorized") {
         endLocalSession("session-ended");
@@ -69,11 +65,6 @@ export function ProfileNameForm({ user }: { user: AuthAccount }) {
   return (
     <form aria-label="Edit profile" noValidate onSubmit={(event) => void onSubmit(event)}>
       <div className="space-y-4">
-        {saved ? (
-          <p role="status" className="rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 text-sm">
-            {PROFILE_SAVED}
-          </p>
-        ) : null}
         {formError ? (
           <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {formError}
@@ -88,10 +79,7 @@ export function ProfileNameForm({ user }: { user: AuthAccount }) {
           error={fieldError ?? undefined}
           disabled={pending}
           inputRef={nameRef}
-          onChange={(value) => {
-            setDraft(value);
-            setSaved(false);
-          }}
+          onChange={setDraft}
         />
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button type="submit" className="w-full sm:w-auto" disabled={pending || unchanged} aria-busy={pending || undefined}>
@@ -102,7 +90,7 @@ export function ProfileNameForm({ user }: { user: AuthAccount }) {
             type="button"
             variant="secondary"
             className="w-full sm:w-auto"
-            disabled={pending || (draft === user.displayName && !saved && !fieldError && !formError)}
+            disabled={pending || (draft === user.displayName && !fieldError && !formError)}
             onClick={onCancel}
           >
             Cancel

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, LoginForm, resetAuthSessionForTests } from "@/features/auth";
 import { getAccessToken } from "@/shared";
-import { ThemeProvider } from "@/shared/ui";
+import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { ProfileScreen } from "./profile-screen";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -117,6 +117,7 @@ function count(suffix: string): number {
 function renderProfile() {
   return render(
     <ThemeProvider>
+      <Toaster />
       <AuthProvider>
         <ProfileScreen />
       </AuthProvider>
@@ -155,6 +156,7 @@ describe("profile", () => {
     handler.passwordMessage = "error";
     handler.passwordMode = "ok";
     resetAuthSessionForTests();
+    clearToasts();
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000");
     installFetch();
   });
@@ -338,6 +340,7 @@ describe("profile", () => {
 
     view.rerender(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <LoginForm />
         </AuthProvider>
@@ -481,6 +484,7 @@ describe("profile", () => {
 
     view.rerender(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <LoginForm />
         </AuthProvider>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth";
-import { Logo } from "@/shared/ui";
+import { Logo, notify } from "@/shared/ui";
 import { visibleNavigation } from "../model/navigation";
 import {
   getServerSidebarCollapsed,
@@ -26,10 +26,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   const [menu, setMenu] = useState({ open: false, pathname });
   const mobileOpen = menu.open && menu.pathname === pathname;
+  const logoutToast = useRef<string | null>(null);
 
   useEffect(() => {
     if (auth.status === "unauthenticated") router.replace("/login");
   }, [auth.status, router]);
+
+  useEffect(() => {
+    if (!auth.logoutError) {
+      logoutToast.current = null;
+      return;
+    }
+    if (logoutToast.current === auth.logoutError) return;
+    logoutToast.current = auth.logoutError;
+    notify(auth.logoutError, "alert");
+  }, [auth.logoutError]);
 
   if (auth.status === "initializing") {
     return (
@@ -74,17 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 min-w-0 flex-1">
         <AppSidebar sections={sections} pathname={pathname} collapsed={collapsed} />
         <div id="content" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <div className="min-w-0 w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            {auth.logoutError ? (
-              <p
-                role="alert"
-                className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-              >
-                {auth.logoutError}
-              </p>
-            ) : null}
-            {children}
-          </div>
+          <div className="min-w-0 w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
         </div>
       </div>
       <MobileNavigation

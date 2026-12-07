@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, refreshCurrentAccount, resetAuthSessionForTests } from "@/features/auth";
 import { getAccessToken } from "@/shared";
-import { ThemeProvider } from "@/shared/ui";
+import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { SIDEBAR_COLLAPSED_KEY, resetSidebarPreferenceForTests } from "../model/sidebar-preference";
 import { AppShell } from "./app-shell";
 
@@ -71,6 +71,7 @@ describe("app shell", () => {
     replace.mockReset();
     resetAuthSessionForTests();
     resetSidebarPreferenceForTests();
+    clearToasts();
     localStorage.clear();
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000");
   });
@@ -103,6 +104,7 @@ describe("app shell", () => {
   function renderShell(child: React.ReactNode = <p>Workspace content</p>) {
     return render(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <AppShell>{child}</AppShell>
         </AuthProvider>

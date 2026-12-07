@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FolderLock, Lock } from "lucide-react";
@@ -11,14 +11,24 @@ import {
   EditRoomDialog,
   clearRoomNotice,
   getRoom,
-  getRoomNotice,
-  getServerRoomNotice,
   queueRoomNotice,
   roomErrorMessage,
-  subscribeRoomNotice,
 } from "@/features/rooms";
 import { ApiError } from "@/shared";
-import { Badge, Button, Skeleton, StatusPanel, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
+import {
+  Badge,
+  Button,
+  Skeleton,
+  StatusPanel,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  clearToasts,
+  hideToast,
+  showToast,
+  type ToastHandle,
+} from "@/shared/ui";
 import { RoomMembersPanel, type MemberSummary } from "./room-members-panel";
 
 type Phase = "loading" | "ready" | "error" | "unavailable";
@@ -33,11 +43,10 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [reload, setReload] = useState(0);
   const [memberSummary, setMemberSummary] = useState<MemberSummary>({ status: "loading", count: null });
-  const notice = useSyncExternalStore(subscribeRoomNotice, getRoomNotice, getServerRoomNotice);
+  const actionToast = useRef<ToastHandle>({ id: null });
   const roomSeq = useRef(0);
   const noticeUser = useRef<string | null>(null);
   const replaceRef = useRef(router.replace);
@@ -48,7 +57,6 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
     setRoom(null);
     setPhase("loading");
     setLoadError(null);
-    setActionError(null);
     setDialog(null);
     setMemberSummary({ status: "loading", count: null });
   }
@@ -58,7 +66,10 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
   }, [router]);
 
   useEffect(() => {
-    if (noticeUser.current && noticeUser.current !== userId) clearRoomNotice();
+    if (noticeUser.current && noticeUser.current !== userId) {
+      clearRoomNotice();
+      clearToasts();
+    }
     noticeUser.current = userId;
   }, [userId]);
 
@@ -89,7 +100,7 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
         if (error instanceof ApiError && error.kind === "not-found") {
           setPhase("unavailable");
           setLoadError(null);
-          setActionError(null);
+          hideToast(actionToast.current);
           return;
         }
         setPhase("error");
@@ -115,7 +126,7 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
     setDialog(null);
     setRoom(null);
     clearRoomNotice();
-    setActionError(null);
+    hideToast(actionToast.current);
     setLoadError(null);
     setPhase("unavailable");
   }
@@ -132,7 +143,7 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
     if (getAuthSnapshot().user?.id !== userId) return;
     setRoom(next);
     setDialog(null);
-    setActionError(null);
+    hideToast(actionToast.current);
     queueRoomNotice("Room updated.");
   }
 
@@ -156,7 +167,7 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
   function onForbidden() {
     setDialog(null);
     clearRoomNotice();
-    setActionError("You do not have permission to perform this action.");
+    showToast(actionToast.current, "You do not have permission to perform this action.", "alert");
     setReload((value) => value + 1);
   }
 
@@ -260,18 +271,6 @@ export function RoomDetailsScreen({ roomId }: { roomId: string }) {
             </ul>
           </div>
         </div>
-      </div>
-      <div aria-live="polite">
-        {notice ? (
-          <p role="status" className="mt-4 rounded-xl border border-border bg-card px-3 py-2 text-sm">
-            {notice}
-          </p>
-        ) : null}
-        {actionError ? (
-          <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {actionError}
-          </p>
-        ) : null}
       </div>
       <Tabs defaultValue="members" className="mt-8 min-w-0">
         <TabsList aria-label="Room sections">

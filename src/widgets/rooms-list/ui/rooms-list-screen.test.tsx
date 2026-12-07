@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Room, RoomRole } from "@/entities/room";
 import { AuthProvider, endLocalSession, refreshCurrentAccount, resetAuthSessionForTests } from "@/features/auth";
 import { clearRoomNotice, queueRoomNotice } from "@/features/rooms";
-import { ThemeProvider } from "@/shared/ui";
+import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { RoomsListScreen } from "./rooms-list-screen";
 
 const push = vi.hoisted(() => vi.fn());
@@ -105,6 +105,7 @@ describe("rooms list", () => {
 
   beforeEach(() => {
     clearRoomNotice();
+    clearToasts();
     calls.length = 0;
     rooms.splice(0, rooms.length, room());
     controls.user = account();
@@ -235,6 +236,7 @@ describe("rooms list", () => {
   function renderList() {
     return render(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <RoomsListScreen />
         </AuthProvider>

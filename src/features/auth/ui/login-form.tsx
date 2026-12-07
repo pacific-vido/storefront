@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared";
-import { Button } from "@/shared/ui";
+import { Button, notify } from "@/shared/ui";
 import { authPathWithReturn } from "../model/return-path";
 import { signIn } from "../model/session-store";
 import { LOGIN_INVALID, LOGIN_UNVERIFIED, loginNoticeCopy, messageForApiError } from "../model/messages";
@@ -31,6 +31,15 @@ export function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
   const [pending, setPending] = useState(false);
+  const toasted = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (auth.loginNotice === null || toasted.current === auth.loginNotice) return;
+    const copy = loginNoticeCopy(auth.loginNotice);
+    if (!copy) return;
+    toasted.current = auth.loginNotice;
+    notify(copy.text, copy.tone === "success" ? "status" : "alert");
+  }, [auth.loginNotice]);
 
   useEffect(() => {
     if (auth.status !== "authenticated" || returnPath === undefined) return;
@@ -89,25 +98,11 @@ export function LoginForm() {
     }
   }
 
-  const notice = loginNoticeCopy(auth.loginNotice);
-
   return (
     <form aria-label="Sign in" noValidate onSubmit={onSubmit}>
       <h1 className="font-display text-3xl font-extrabold tracking-tight">Sign in</h1>
       <p className="mt-2 text-sm text-muted">Use the email and password for your Pacificvido account.</p>
       <div className="mt-6 space-y-4">
-        {notice ? (
-          <p
-            role={notice.tone === "success" ? "status" : "alert"}
-            className={
-              notice.tone === "success"
-                ? "rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 text-sm"
-                : "rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            }
-          >
-            {notice.text}
-          </p>
-        ) : null}
         {unverified ? (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm">
             <p>{LOGIN_UNVERIFIED}</p>

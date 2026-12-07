@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Room } from "@/entities/room";
 import { AuthProvider, endLocalSession, refreshCurrentAccount, resetAuthSessionForTests } from "@/features/auth";
 import { clearRoomNotice, queueRoomNotice } from "@/features/rooms";
-import { ThemeProvider } from "@/shared/ui";
+import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { RoomDetailsScreen } from "./room-details-screen";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -100,6 +100,7 @@ describe("room details", () => {
     controls.hangGet = false;
     controls.queue = [];
     clearRoomNotice();
+    clearToasts();
     replace.mockReset();
     resetAuthSessionForTests();
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000");
@@ -189,6 +190,7 @@ describe("room details", () => {
     shownId = id;
     return render(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <RoomDetailsScreen roomId={id} />
         </AuthProvider>

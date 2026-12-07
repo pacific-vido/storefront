@@ -17,7 +17,7 @@ import {
 } from "@/features/room-members";
 import { queueRoomNotice } from "@/features/rooms";
 import { ApiError } from "@/shared";
-import { Button, StatusPanel } from "@/shared/ui";
+import { Button, StatusPanel, showToast, type ToastHandle } from "@/shared/ui";
 
 const SIGN_IN_PATH = "/login?returnUrl=%2Finvitations%2Faccept";
 const RESEND_PATH = "/resend-verification?returnUrl=%2Finvitations%2Faccept";
@@ -34,7 +34,7 @@ export function AcceptInvitationScreen() {
   );
   const [phase, setPhase] = useState<AcceptPhase>("idle");
   const [failure, setFailure] = useState<string | null>(null);
-  const [verifyNote, setVerifyNote] = useState<string | null>(null);
+  const verifyToast = useRef<ToastHandle>({ id: null });
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const replaceRef = useRef(router.replace);
@@ -103,10 +103,9 @@ export function AcceptInvitationScreen() {
   async function recheckEmail() {
     if (checkingEmail) return;
     setCheckingEmail(true);
-    setVerifyNote(null);
     try {
       const account = await refreshCurrentAccount();
-      if (account && !account.emailVerified) setVerifyNote("Email is still not confirmed.");
+      if (account && !account.emailVerified) showToast(verifyToast.current, "Email is still not confirmed.", "alert");
     } finally {
       setCheckingEmail(false);
     }
@@ -159,11 +158,6 @@ export function AcceptInvitationScreen() {
           Confirm your email before accepting this invitation. This tab keeps the invitation until you accept it or close
           the tab.
         </p>
-        {verifyNote ? (
-          <p role="status" className="mt-4 rounded-xl border border-border bg-card px-3 py-2 text-sm">
-            {verifyNote}
-          </p>
-        ) : null}
         <div className="mt-5 flex flex-col gap-3">
           <Button type="button" disabled={checkingEmail} aria-busy={checkingEmail || undefined} onClick={() => void recheckEmail()}>
             {checkingEmail ? "Checking…" : "I've confirmed my email"}

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminUser, GlobalRoleName } from "@/entities/user";
 import { AuthProvider, resetAuthSessionForTests } from "@/features/auth";
 import { getAccessToken } from "@/shared";
-import { ThemeProvider } from "@/shared/ui";
+import { ThemeProvider, Toaster, clearToasts } from "@/shared/ui";
 import { AdminShell } from "./admin-shell";
 import { AdminUsersScreen } from "./admin-users-screen";
 
@@ -109,6 +109,7 @@ describe("user management", () => {
     controls.holdMeFrom = 0;
     replace.mockReset();
     resetAuthSessionForTests();
+    clearToasts();
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000");
     vi.spyOn(AbortSignal, "timeout").mockImplementation(() => new AbortController().signal);
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -230,6 +231,7 @@ describe("user management", () => {
   function renderScreen() {
     return render(
       <ThemeProvider>
+        <Toaster />
         <AuthProvider>
           <AdminShell>
             <AdminUsersScreen />

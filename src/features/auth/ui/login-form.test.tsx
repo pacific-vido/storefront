@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "@/shared";
+import { Toaster, clearToasts } from "@/shared/ui";
 import { resetAuthReturnForTests } from "../model/return-path";
 import { endLocalSession, resetAuthSessionForTests } from "../model/session-store";
 import { AuthProvider } from "./auth-provider";
@@ -54,6 +55,7 @@ describe("login form", () => {
   beforeEach(() => {
     replace.mockReset();
     resetAuthSessionForTests();
+    clearToasts();
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000");
   });
 
@@ -150,9 +152,12 @@ describe("login form", () => {
   it("shows the notice left by a password change", async () => {
     installFetch(401, { message: "Unauthorized" });
     render(
-      <AuthProvider>
-        <LoginForm />
-      </AuthProvider>,
+      <>
+        <Toaster />
+        <AuthProvider>
+          <LoginForm />
+        </AuthProvider>
+      </>,
     );
     await screen.findByRole("form", { name: "Sign in" });
     endLocalSession("password-updated");
