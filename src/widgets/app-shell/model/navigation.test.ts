@@ -46,6 +46,7 @@ describe("workspace navigation", () => {
       expect(workspace?.role).toBeUndefined();
       expect(workspace?.items.map((item) => ({ href: item.href, label: item.label }))).toEqual([
         { href: "/dashboard", label: "Dashboard" },
+        { href: "/videos", label: "My Videos" },
         { href: "/rooms", label: "Rooms" },
       ]);
     }
