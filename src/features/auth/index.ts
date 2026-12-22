@@ -15,6 +15,7 @@ export {
   changePassword,
   endLocalSession,
   getAuthSnapshot,
+  subscribeAuth,
   refreshCurrentAccount,
   resetAuthSessionForTests,
   updateProfile,

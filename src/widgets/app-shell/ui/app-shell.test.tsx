@@ -153,6 +153,7 @@ describe("app shell", () => {
     const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
     expect(within(sidebar).getByRole("link", { name: "Dashboard" }).getAttribute("href")).toBe("/dashboard");
     expect(within(sidebar).getByRole("link", { name: "Rooms" }).getAttribute("href")).toBe("/rooms");
+    expect(within(sidebar).getByRole("link", { name: "My Videos" }).getAttribute("href")).toBe("/videos");
     expect(within(sidebar).getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("/profile");
     expect(within(sidebar).queryByText("Administration")).toBeNull();
     expect(within(sidebar).queryByRole("link", { name: "Users" })).toBeNull();
@@ -269,6 +270,7 @@ describe("app shell", () => {
     expect(within(dialog).getByText("ada@example.com")).toBeTruthy();
     expect(within(dialog).getByRole("navigation", { name: "Main" })).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Rooms" }).getAttribute("href")).toBe("/rooms");
+    expect(within(dialog).getByRole("link", { name: "My Videos" }).getAttribute("href")).toBe("/videos");
     expect(document.querySelectorAll("header")).toHaveLength(1);
 
     fireEvent.click(within(dialog).getByRole("link", { name: "Profile" }));

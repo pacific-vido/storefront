@@ -10,6 +10,8 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 export interface ApiRequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   json?: unknown;
+  /** UUID for the same logical create operation, including an auth retry. */
+  idempotencyKey?: string;
   /** Ignored for anonymous auth routes. Those never send the access token. */
   auth?: "bearer" | "none";
   /** Protected requests retry once after a successful refresh. Default true. */
@@ -46,6 +48,7 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
   if (first.status !== 401 || !canRetry(first.url, options)) {
     return settle(first);
   }
+  if (options.signal?.aborted) throw new ApiError("network", null);
   try {
     await refreshAccessToken();
   } catch {
@@ -110,6 +113,7 @@ async function sendOnce(path: string, options: ApiRequestOptions): Promise<Excha
   const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
   const headers = new Headers();
   headers.set("Accept", "application/json");
+  if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
   if (options.json !== undefined) {
     headers.set("Content-Type", "application/json");
   }
