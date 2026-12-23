@@ -5,8 +5,9 @@ import { Video, Upload } from "lucide-react";
 import { endLocalSession, getAuthSnapshot, subscribeAuth, useAuth } from "@/features/auth";
 import { uploadMessage, videosApi, type VideoPage } from "@/features/video-upload";
 import { ApiError } from "@/shared";
-import { Badge, Button, StatusPanel, Skeleton } from "@/shared/ui";
-import { UploadVideoDialog } from "./upload-video-dialog";
+
+import { Badge, Button, Input, Label, Textarea, StatusPanel, Skeleton, notify } from "@/shared/ui";
+import { VideoPlayerDialog } from "./video-player-dialog";
 
 function activeAccount(userId: string) {
   const snapshot = getAuthSnapshot();
@@ -26,6 +27,7 @@ function PersonalVideos({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [pollingStopped, setPollingStopped] = useState(false);
+  const [watching, setWatching] = useState<{ videoId: string; title: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,7 +76,8 @@ function PersonalVideos({ userId }: { userId: string }) {
         </div>
         <Button onClick={() => setShowUpload(true)} disabled={showUpload} className="w-full sm:w-auto"><Upload className="size-4" aria-hidden /> Upload video</Button>
       </div>
-      {showUpload && <UploadVideoDialog userId={userId} onChanged={() => reload(true)} onClose={() => setShowUpload(false)} />}
+      {showUpload && <UploadForm userId={userId} onChanged={() => reload(true)} onClose={() => setShowUpload(false)} />}
+      {watching && <VideoPlayerDialog videoId={watching.videoId} title={watching.title} userId={userId} onClose={() => setWatching(null)} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Your library</h2>
         <Button variant="secondary" onClick={() => reload()}>Refresh</Button>
@@ -93,7 +96,12 @@ function PersonalVideos({ userId }: { userId: string }) {
               <p className="mt-2 text-xs text-muted">{new Date(video.createdAt).toLocaleDateString()} · {video.visibility === "PRIVATE" ? "Private" : video.visibility}{video.byteSize !== null ? ` · ${(Number(video.byteSize) / 1024 ** 2).toFixed(2)} MiB` : ""}</p>
               {video.processingStatus === "FAILED" && <p className="mt-1 text-sm text-muted">Video processing or upload failed.</p>}
             </div>
-            <div className="shrink-0"><Badge tone={video.processingStatus === "FAILED" ? "danger" : video.processingStatus === "READY" ? "brand" : "neutral"}>{video.processingStatus}</Badge></div>
+            <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+              <Badge tone={video.processingStatus === "FAILED" ? "danger" : video.processingStatus === "READY" ? "brand" : "neutral"}>{video.processingStatus}</Badge>
+              {video.processingStatus === "READY" && (
+                <Button onClick={() => setWatching({ videoId: video.videoId, title: video.title })}>Watch</Button>
+              )}
+            </div>
           </li>)}
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-3">
