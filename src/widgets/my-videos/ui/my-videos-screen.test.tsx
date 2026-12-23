@@ -28,6 +28,7 @@ it("renders server status, accessible upload fields, and validation", async () =
   expect(await screen.findByText("Account A clip")).toBeTruthy();
   expect(screen.getByText("PROCESSING")).toBeTruthy();
   expect(screen.queryByText("READY")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Watch" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Upload video" }));
   expect(screen.getByLabelText("Video file")).toBeTruthy();
   expect(screen.getByLabelText("Title")).toBeTruthy();
@@ -35,6 +36,19 @@ it("renders server status, accessible upload fields, and validation", async () =
   expect(screen.getByRole("alert").textContent).toContain("Choose a video");
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+});
+
+it("shows Watch only for a READY video and does not request playback for the list", async () => {
+  const ready: VideoPage = {
+    items: [{ videoId: "video-ready", title: "Ready clip", description: "", visibility: "PRIVATE", processingStatus: "READY", failureCode: null, createdAt: "2026-12-22", byteSize: "1024" }],
+    pageInfo: { page: 1, limit: 20, total: 1, totalPages: 1 },
+  };
+  vi.spyOn(videosApi, "list").mockResolvedValue(ready);
+  const playback = await import("@/features/video-playback");
+  const request = vi.spyOn(playback, "requestPlayback");
+  render(<MyVideosScreen />);
+  expect(await screen.findByRole("button", { name: "Watch" })).toBeTruthy();
+  expect(request).not.toHaveBeenCalled();
 });
 
 it("aborts account A request and never displays its late response under account B", async () => {
