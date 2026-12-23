@@ -4,18 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { endLocalSession, getAuthSnapshot, subscribeAuth } from "@/features/auth";
 import { PlaybackSession, playbackMessage } from "@/features/video-playback";
 import { ApiError } from "@/shared";
-import { Button, Dialog } from "@/shared/ui";
+import { Button } from "@/shared/ui";
 
-export function VideoPlayerDialog({
+export function VideoPlayer({
   videoId,
-  title,
   userId,
-  onClose,
 }: {
   videoId: string;
-  title: string;
   userId: string;
-  onClose: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<PlaybackSession | null>(null);
@@ -105,43 +101,41 @@ export function VideoPlayerDialog({
   }
 
   return (
-    <Dialog open title={title} onClose={onClose} className="max-w-3xl">
-      <div className="space-y-4">
-        {status === "loading" && <p role="status" className="text-sm text-muted">Loading video…</p>}
-        {status === "error" && error && (
-          <div className="space-y-3">
-            <p role="alert" className="text-sm text-destructive">{error}</p>
-            <Button onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
-          </div>
-        )}
-        {status === "ready" && source && (
-          <video
-            ref={videoRef}
-            className="aspect-video w-full rounded-lg bg-black"
-            controls
-            playsInline
-            preload="metadata"
-            poster={poster ?? undefined}
-            src={source}
-            onTimeUpdate={(event) => {
-              const media = event.currentTarget;
-              if (sessionRef.current?.needsRenewal()) void renew(media);
-            }}
-            onError={(event) => {
-              const media = event.currentTarget;
-              if (sessionRef.current?.grant && sessionRef.current.needsRenewal()) {
-                void renew(media);
-                return;
-              }
-              setStatus("error");
-              setError("This video could not be played. Try again.");
-            }}
-          >
-            Your browser does not support video playback.
-          </video>
-        )}
-      </div>
-    </Dialog>
+    <div className="space-y-4">
+      {status === "loading" && <p role="status" className="text-sm text-muted">Loading video…</p>}
+      {status === "error" && error && (
+        <div className="space-y-3">
+          <p role="alert" className="text-sm text-destructive">{error}</p>
+          <Button onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
+        </div>
+      )}
+      {status === "ready" && source && (
+        <video
+          ref={videoRef}
+          className="aspect-video w-full rounded-lg bg-black"
+          controls
+          playsInline
+          preload="metadata"
+          poster={poster ?? undefined}
+          src={source}
+          onTimeUpdate={(event) => {
+            const media = event.currentTarget;
+            if (sessionRef.current?.needsRenewal()) void renew(media);
+          }}
+          onError={(event) => {
+            const media = event.currentTarget;
+            if (sessionRef.current?.grant && sessionRef.current.needsRenewal()) {
+              void renew(media);
+              return;
+            }
+            setStatus("error");
+            setError("This video could not be played. Try again.");
+          }}
+        >
+          Your browser does not support video playback.
+        </video>
+      )}
+    </div>
   );
 }
 

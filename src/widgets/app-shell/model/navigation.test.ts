@@ -53,6 +53,9 @@ describe("workspace navigation", () => {
     expect(visibleNavigation("SUPER_ADMIN").find((section) => section.id === "administration")?.role).toBe("SUPER_ADMIN");
     expect(isNavItemActive("/rooms", "/rooms")).toBe(true);
     expect(isNavItemActive("/rooms/6d5f6c1a-1c2b-4d3e-8f90-123456789abc", "/rooms")).toBe(true);
+    expect(isNavItemActive("/videos", "/videos")).toBe(true);
+    expect(isNavItemActive("/videos/upload", "/videos")).toBe(true);
+    expect(isNavItemActive("/videos/6d5f6c1a-1c2b-4d3e-8f90-123456789abc", "/videos")).toBe(true);
     expect(isNavItemActive("/rooms", "/dashboard")).toBe(false);
     expect(isNavItemActive("/dashboard", "/rooms")).toBe(false);
     expect(isNavItemActive("/profile", "/rooms")).toBe(false);

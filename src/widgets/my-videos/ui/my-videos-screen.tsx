@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Video, Upload } from "lucide-react";
+import Link from "next/link";
+import { Upload } from "lucide-react";
 import { endLocalSession, getAuthSnapshot, subscribeAuth, useAuth } from "@/features/auth";
 import { uploadMessage, videosApi, type VideoPage } from "@/features/video-upload";
 import { ApiError } from "@/shared";
-import { Badge, Button, StatusPanel, Skeleton } from "@/shared/ui";
-import { UploadVideoDialog } from "./upload-video-dialog";
-import { VideoPlayerDialog } from "./video-player-dialog";
+import { Button, StatusPanel, Skeleton } from "@/shared/ui";
+import { VideoLibraryCard } from "./video-library-card";
 
 function activeAccount(userId: string) {
   const snapshot = getAuthSnapshot();
@@ -17,17 +17,15 @@ function activeAccount(userId: string) {
 export function MyVideosScreen() {
   const auth = useAuth();
   if (auth.status !== "authenticated" || !auth.user) return null;
-  return <PersonalVideos key={auth.user.id} userId={auth.user.id} />;
+  return <PersonalVideos key={auth.user.id} userId={auth.user.id} displayName={auth.user.displayName} />;
 }
 
-function PersonalVideos({ userId }: { userId: string }) {
+function PersonalVideos({ userId, displayName }: { userId: string; displayName: string }) {
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [list, setList] = useState<VideoPage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showUpload, setShowUpload] = useState(false);
   const [pollingStopped, setPollingStopped] = useState(false);
-  const [watching, setWatching] = useState<{ videoId: string; title: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,12 +70,12 @@ function PersonalVideos({ userId }: { userId: string }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">My Videos</h1>
-          <p className="mt-2 text-sm text-muted">Upload private videos and track their processing status.</p>
+          <p className="mt-2 text-sm text-muted">Upload private videos and watch them from your library.</p>
         </div>
-        <Button onClick={() => setShowUpload(true)} disabled={showUpload} className="w-full sm:w-auto"><Upload className="size-4" aria-hidden /> Upload video</Button>
+        <Button asChild className="w-full sm:w-auto">
+          <Link href="/videos/upload"><Upload className="size-4" aria-hidden /> Upload video</Link>
+        </Button>
       </div>
-      {showUpload && <UploadVideoDialog userId={userId} onChanged={() => reload(true)} onClose={() => setShowUpload(false)} />}
-      {watching && <VideoPlayerDialog videoId={watching.videoId} title={watching.title} userId={userId} onClose={() => setWatching(null)} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Your library</h2>
         <Button variant="secondary" onClick={() => reload()}>Refresh</Button>
@@ -87,22 +85,12 @@ function PersonalVideos({ userId }: { userId: string }) {
       {!list && !error && <div role="status" className="space-y-2"><p className="text-sm text-muted">Loading videos…</p><Skeleton className="h-24 w-full" /></div>}
       {list && list.items.length === 0 && !error && <StatusPanel title="No videos yet" body="Your uploaded videos will appear here." />}
       {list && list.items.length > 0 && <>
-        <ul className="grid gap-3">
-          {list.items.map((video) => <li key={video.videoId} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-start">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-secondary"><Video className="size-6" aria-hidden /></div>
-            <div className="min-w-0 flex-1">
-              <h3 className="break-words font-semibold">{video.title}</h3>
-              {video.description && <p className="mt-1 break-words whitespace-pre-wrap text-sm text-muted">{video.description}</p>}
-              <p className="mt-2 text-xs text-muted">{new Date(video.createdAt).toLocaleDateString()} · {video.visibility === "PRIVATE" ? "Private" : video.visibility}{video.byteSize !== null ? ` · ${(Number(video.byteSize) / 1024 ** 2).toFixed(2)} MiB` : ""}</p>
-              {video.processingStatus === "FAILED" && <p className="mt-1 text-sm text-muted">Video processing or upload failed.</p>}
-            </div>
-            <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-              <Badge tone={video.processingStatus === "FAILED" ? "danger" : video.processingStatus === "READY" ? "brand" : "neutral"}>{video.processingStatus}</Badge>
-              {video.processingStatus === "READY" && (
-                <Button onClick={() => setWatching({ videoId: video.videoId, title: video.title })}>Watch</Button>
-              )}
-            </div>
-          </li>)}
+        <ul className="grid gap-1">
+          {list.items.map((video) => (
+            <li key={video.videoId}>
+              <VideoLibraryCard video={video} ownerName={displayName} />
+            </li>
+          ))}
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">{list.pageInfo.total} videos</p>

@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FileVideo, Upload } from "lucide-react";
-import { endLocalSession, getAuthSnapshot, subscribeAuth } from "@/features/auth";
+import { endLocalSession, getAuthSnapshot, subscribeAuth, useAuth } from "@/features/auth";
 import { isTerminal, UploadTask, uploadMessage, validateVideo, VIDEO_MIMES, type Terminal, type UploadPhase } from "@/features/video-upload";
 import { ApiError } from "@/shared";
-import { Button, Dialog, Input, Label, Textarea, notify } from "@/shared/ui";
+import { Button, Input, Label, Textarea, notify } from "@/shared/ui";
 
 function activeAccount(userId: string) {
   const snapshot = getAuthSnapshot();
@@ -18,15 +20,14 @@ function formatSize(bytes: number) {
 
 type Running = { controller: AbortController; promise: Promise<void> };
 
-export function UploadVideoDialog({
-  userId,
-  onChanged,
-  onClose,
-}: {
-  userId: string;
-  onChanged: () => void;
-  onClose: () => void;
-}) {
+export function UploadVideoScreen() {
+  const auth = useAuth();
+  if (auth.status !== "authenticated" || !auth.user) return null;
+  return <UploadVideoForm key={auth.user.id} userId={auth.user.id} />;
+}
+
+function UploadVideoForm({ userId }: { userId: string }) {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -58,9 +59,12 @@ export function UploadVideoDialog({
     if (next && !taskStarted && !title) setTitle(next.name.replace(/\.[^.]+$/, "").slice(0, 200));
   }
 
+  function leave() {
+    router.push("/videos");
+  }
+
   function finish(result: Terminal | null, cancel: boolean) {
     if (!active()) return;
-    onChanged();
     if (result && !isTerminal(result)) {
       setError("The server has not confirmed the final state. Check again before leaving.");
       setPhase("Paused");
@@ -70,7 +74,7 @@ export function UploadVideoDialog({
     else if (result.status === "COMPLETED") notify(cancel ? `Upload completed before cancellation. Video status: ${result.processingStatus}.` : `Upload completed. Video status: ${result.processingStatus}.`);
     else notify(`Upload session ${result.status.toLowerCase()}. Video status: ${result.processingStatus}.`, "alert");
     task.current = null;
-    onClose();
+    leave();
   }
 
   function fail(e: unknown, controller: AbortController) {
@@ -78,7 +82,6 @@ export function UploadVideoDialog({
     if (e instanceof ApiError && e.kind === "unauthorized") { endLocalSession("session-ended"); return; }
     setPhase("Paused");
     setError(controller.signal.aborted ? "Upload paused. Resume to check confirmed parts." : uploadMessage(e));
-    onChanged();
   }
 
   function start() {
@@ -122,7 +125,6 @@ export function UploadVideoDialog({
         if (e instanceof ApiError && e.kind === "unauthorized") { endLocalSession("session-ended"); return; }
         setPhase("Paused");
         setError("Cancellation not confirmed. " + uploadMessage(e));
-        onChanged();
       } finally {
         cancelling.current = false;
         if (running.current?.controller === controller) running.current = null;
@@ -138,16 +140,20 @@ export function UploadVideoDialog({
     start();
   }
 
-  function requestClose() {
-    if (busy) return;
-    if (taskStarted) void cancel();
-    else onClose();
-  }
-
   return (
-    <Dialog open title="Upload video" onClose={requestClose}>
-      <form aria-label="Upload video" onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-muted">Add a private video, then set the title and description. MP4, MOV or WebM, up to 2 GiB. Keep this page open to resume an interrupted upload.</p>
+    <section className="min-w-0 space-y-6">
+      <div>
+        {busy ? (
+          <p className="text-sm text-muted">Keep this page open until the upload finishes or you cancel it.</p>
+        ) : (
+          <Link href="/videos" className="text-sm font-semibold text-link underline decoration-brand/40 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">
+            Back to My Videos
+          </Link>
+        )}
+        <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Upload video</h1>
+        <p className="mt-2 text-sm text-muted">Add a private video, then set the title and description. MP4, MOV or WebM, up to 2 GiB. Keep this page open to resume an interrupted upload.</p>
+      </div>
+      <form aria-label="Upload video" onSubmit={submit} className="max-w-2xl space-y-4">
         <div className="space-y-2">
           <Label htmlFor="video-file">{taskStarted ? "Original video file" : "Video file"}</Label>
           <div
@@ -221,13 +227,13 @@ export function UploadVideoDialog({
         )}
         {error && <p role="alert" className="break-words text-sm text-destructive">{error}</p>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" disabled={phase === "Cancelling"} onClick={() => { if (taskStarted) void cancel(); else onClose(); }}>
+          <Button variant="secondary" disabled={phase === "Cancelling"} onClick={() => { if (taskStarted) void cancel(); else leave(); }}>
             {taskStarted ? "Cancel upload" : "Cancel"}
           </Button>
           {busy && phase !== "Cancelling" && <Button variant="secondary" onClick={() => running.current?.controller.abort()}>Pause</Button>}
           <Button type="submit" disabled={busy}>{taskStarted ? "Resume / check upload" : "Start upload"}</Button>
         </div>
       </form>
-    </Dialog>
+    </section>
   );
 }
