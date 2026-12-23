@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MyVideosScreen } from "./my-videos-screen";
 import { videosApi, type VideoPage } from "@/features/video-upload";
@@ -28,12 +28,19 @@ it("renders server status, accessible upload fields, and validation", async () =
   expect(await screen.findByText("Account A clip")).toBeTruthy();
   expect(screen.getByText("PROCESSING")).toBeTruthy();
   expect(screen.queryByText("READY")).toBeNull();
+  
   expect(screen.queryByRole("button", { name: "Watch" })).toBeNull();
+
   fireEvent.click(screen.getByRole("button", { name: "Upload video" }));
-  expect(screen.getByLabelText("Video file")).toBeTruthy();
-  expect(screen.getByLabelText("Title")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Start upload" }));
-  expect(screen.getByRole("alert").textContent).toContain("Choose a video");
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByRole("heading", { name: "Upload video" })).toBeTruthy();
+  expect(within(dialog).getByLabelText("Video file")).toBeTruthy();
+  expect(within(dialog).getByLabelText("Title")).toBeTruthy();
+  expect(within(dialog).getByLabelText("Description (optional)")).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Start upload" }));
+  expect(within(dialog).getByRole("alert").textContent).toContain("Choose a video");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
 });
