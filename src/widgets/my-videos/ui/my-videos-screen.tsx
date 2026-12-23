@@ -5,8 +5,8 @@ import { Video, Upload } from "lucide-react";
 import { endLocalSession, getAuthSnapshot, subscribeAuth, useAuth } from "@/features/auth";
 import { uploadMessage, videosApi, type VideoPage } from "@/features/video-upload";
 import { ApiError } from "@/shared";
-
-import { Badge, Button, Input, Label, Textarea, StatusPanel, Skeleton, notify } from "@/shared/ui";
+import { Badge, Button, StatusPanel, Skeleton } from "@/shared/ui";
+import { UploadVideoDialog } from "./upload-video-dialog";
 import { VideoPlayerDialog } from "./video-player-dialog";
 
 function activeAccount(userId: string) {
@@ -76,7 +76,7 @@ function PersonalVideos({ userId }: { userId: string }) {
         </div>
         <Button onClick={() => setShowUpload(true)} disabled={showUpload} className="w-full sm:w-auto"><Upload className="size-4" aria-hidden /> Upload video</Button>
       </div>
-      {showUpload && <UploadForm userId={userId} onChanged={() => reload(true)} onClose={() => setShowUpload(false)} />}
+      {showUpload && <UploadVideoDialog userId={userId} onChanged={() => reload(true)} onClose={() => setShowUpload(false)} />}
       {watching && <VideoPlayerDialog videoId={watching.videoId} title={watching.title} userId={userId} onClose={() => setWatching(null)} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Your library</h2>

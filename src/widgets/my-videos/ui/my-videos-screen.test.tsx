@@ -28,7 +28,8 @@ it("renders server status, accessible upload fields, and validation", async () =
   expect(await screen.findByText("Account A clip")).toBeTruthy();
   expect(screen.getByText("PROCESSING")).toBeTruthy();
   expect(screen.queryByText("READY")).toBeNull();
-  
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByLabelText("Video file")).toBeNull();
   expect(screen.queryByRole("button", { name: "Watch" })).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Upload video" }));
@@ -43,6 +44,22 @@ it("renders server status, accessible upload fields, and validation", async () =
   expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+});
+
+it("fills the title from the chosen file and keeps the upload form inside the dialog", async () => {
+  vi.spyOn(videosApi, "list").mockResolvedValue(empty);
+  render(<MyVideosScreen />);
+  expect(await screen.findByText("No videos yet")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Upload video" }));
+  const dialog = screen.getByRole("dialog");
+  const file = new File(["clip"], "Morning practice.mp4", { type: "video/mp4" });
+  fireEvent.change(within(dialog).getByLabelText("Video file"), { target: { files: [file] } });
+  expect(within(dialog).getByText("Morning practice.mp4")).toBeTruthy();
+  expect((within(dialog).getByLabelText("Title") as HTMLInputElement).value).toBe("Morning practice");
+  fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "Edited title" } });
+  fireEvent.change(within(dialog).getByLabelText("Description (optional)"), { target: { value: "Notes" } });
+  expect((within(dialog).getByLabelText("Title") as HTMLInputElement).value).toBe("Edited title");
+  expect((within(dialog).getByLabelText("Description (optional)") as HTMLTextAreaElement).value).toBe("Notes");
 });
 
 it("shows Watch only for a READY video and does not request playback for the list", async () => {

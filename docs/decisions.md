@@ -139,3 +139,7 @@ The visible page refreshes at most 30 times at 5-second intervals while an item 
 The grant lasts at most five minutes. Near expiry the player asks the same endpoint again, restores the current time and paused or playing intent, and stops after a bounded number of renewals or when access is denied. The original file is never requested. Room playback, a public watch page and share links are out of scope.
 
 Browser playback needs development R2 CORS for the storefront origin: `GET` and `HEAD`, request header `Range`, and exposed range response headers. Required development origin for local smoke is `http://localhost:3001`. Production origin is the deployed storefront origin and is not changed here. This task does not change bucket CORS. A 2026-12-22 development R2 check received HTTP 206 for a Range GET and no `Access-Control-Allow-Origin` for `http://localhost:3001`. If that CORS header is missing, the API grant can succeed and the media element still fails.
+
+## Personal video upload dialog (PV-UI-003)
+
+Upload on `/videos` opens the existing Dialog instead of an inline card. The dialog holds the file picker, title and description. The native file control stays labelled and keyboard-reachable, but it is visually covered by a dashed drop area so the field lines up with the other inputs. Cancel or the dialog dismiss action before a transfer starts discards the draft. After a transfer starts, Cancel upload and the dialog dismiss action cancel the upload through the existing cancel path. The upload API, fingerprint and resume rules stay the same.
